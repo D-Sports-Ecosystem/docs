@@ -23,6 +23,10 @@ Favorite teams on the user profile are capped at **5**. `d-sports` and `house-of
 
 See generated endpoint pages in the Endpoints section for full request/response schemas.
 
+## Logout and multiple sessions
+
+`POST /api/logout` revokes only the caller's current session and returns `data.remainingSessions`, the number of other active sessions in the same browser client. Clerk `__session` and `__client_uat` cookies are cleared only when that count is `0`; while another session remains, the cookies stay so the other account is not signed out. `GET /api/logout` applies the same cookie rule before redirecting to `/login`.
+
 ## Pack summary layout
 
 Authenticated `GET /api/user/settings` returns `data.packSummaryLayout` for the 3D pack-opening summary. The allowed values are `auto` (default), `grid`, `compact`, `carousel`, and `marquee`. The client renders the selected layout.
