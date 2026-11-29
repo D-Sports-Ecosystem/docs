@@ -200,8 +200,8 @@ Pack open, `GET /api/user/packs/opened`, `GET /api/user/collectibles`, and the o
 - `GET/PATCH /api/user/settings` is the settings SoT. `privateProfile` mirrors `isPrivate`.
 - Persist `notifyTeams`, `notifyMilestones`, and `notifyCommunity` as separate booleans. Do not collapse them.
 - Inbox types include `GAME_ALERT` and `RATING`.
-- Account switching is client-side Clerk session activation, not a D-Sports session API. The only API contract is rollout configuration: native reads `accountSwitcherEnabled` from `GET /api/mobile/version`; the web dashboard reads `GET /api/config/account-switcher`. Treat missing or non-true values as off. Do not use the public config read as proof that a given fan may switch accounts.
-- A switch must reset account-scoped local state before activating the target session, then cancel stale reads and wait for hydration. Sign-out/switch cleanup attempts widget-token revocation and clears widget credentials, snapshots, validators, jobs, search indexes, Handoff activity, settings caches, and push identity state. Backend endpoints still authorize every read and mutation as the active user.
+- Account switching is client-side Clerk session activation, not a D-Sports session API. The only API contract is rollout configuration: native reads `data.accountSwitcherEnabled` from `GET /api/mobile/version`; the web dashboard reads `data.enabled` from `GET /api/config/account-switcher`. Treat missing or non-true values as off, and do not share one parser field across those response shapes. Do not use the public config read as proof that a given fan may switch accounts.
+- A switch must reset account-scoped local state while the outgoing token is still valid, cancel stale account reads, and only then activate the target session and wait for hydration. Sign-out/switch cleanup attempts widget-token revocation and clears widget credentials, snapshots, validators, jobs, search indexes, Handoff activity, settings caches, and push identity state. Backend endpoints still authorize every read and mutation as the active user.
 
 ## In-App Assistant contracts
 
