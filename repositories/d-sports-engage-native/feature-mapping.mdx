@@ -5,7 +5,7 @@ description: "Native feature coverage and parity mapping against backend/PWA beh
 
 ## Feature parity with backend/PWA
 
-`d-sports-engage-native` (1.25.9) targets high parity with `d-sports-api` feature behavior while optimizing for mobile UX patterns.
+`d-sports-engage-native` (1.35.0) targets high parity with `d-sports-api` feature behavior while optimizing for mobile UX patterns.
 
 ## Wallet and pack opening
 
@@ -20,10 +20,12 @@ Shop and wallet pack reveals call `lib/store-review.ts` after a Rare, Epic, Lege
 
 ## Binder and market
 
-- `app/binder` is the digital binder inventory and transfer surface. It talks to `/api/binders*`.
+- The start tab is **Binders**. Its route is still `app/(tabs)/wallet.tsx` because widgets, Siri intents, reminders, and deep links address that route name; only the label, icon, and screen changed. Wallet management moved to `/wallet-details`.
+- The tab has **Binders**, **Packs**, and **Sets** segments. Links can target a segment with `/(tabs)/wallet?segment=binders|packs|sets`. Binders keep the inventory and transfer surface on `/api/binders*`; packs open in the shared pack-opening modal; sets read `/api/collectible-sets`.
+- The Sets segment uses the set member list from the API. Cards carry name, art, rarity, ownership, and quantity, sorted Common through Mythic, and progress is scoped to the active wallet.
 - Binder PIN is not the wallet PIN. Native must store the short-lived verify-pin token and send `x-binder-pin-token` on owner Binder reads by ID.
-- You browse packs on `market/packs` and trading on `market/trading` so one tab does not lose the other. Listings go through `/api/v1/marketplace/*` (in generated OpenAPI). `listings/mine` still works; `me/listings` is the live path.
-- Card history uses public `GET /api/v1/cards/{id}/provenance`.
+- You browse pack listings on `market/packs` and trading on `market/trading` so one tab does not lose the other. Listings go through `/api/v1/marketplace/*` (in generated OpenAPI). `listings/mine` still works; `me/listings` is the live path.
+- Card history uses public `GET /api/v1/cards/{id}/provenance`; context-free card links use `GET /api/v1/collectibles/{id}`.
 
 ### Read-only Binder sharing
 
@@ -32,6 +34,16 @@ Native PR #1464 restores Binder sharing. In a Binder you own, choose **Share** a
 On Android with NFC, **Share** opens the tap-to-share modal. **Share link instead** opens the system share sheet. On Android without NFC and on iOS, **Share** opens the system share sheet directly. On web, it copies the link to the clipboard.
 
 When you open an active `/binder/shared/<token>` link while signed in, you see a read-only card grid with no edit, move, or transfer controls. You don't need the owner's PIN. If you get a `404`, the link no longer works. You can retry after other request errors. See the [Binder share contract](/repositories/d-sports-engage-native/integration-contracts#binder-share-contract).
+
+## Account switching
+
+The multi-account switcher is server-gated. Native treats anything other than `accountSwitcherEnabled === true` in `GET /api/mobile/version` as off; the Settings row and Profile long-press entry disappear, and a direct `/accounts/add` navigation closes. The web dashboard reads the same rollout boolean from `GET /api/config/account-switcher`.
+
+When enabled, open the sheet from **Settings → Switch account** or by long-pressing **Profile** (the Profile tab on web/Android-native tab bar, with an iOS header fallback). It lists Clerk sessions on this device, active first and then most recently used. A device keeps at most five sessions; when a new session exceeds the cap, the least recently used inactive session is signed out and the active session is kept. Rows can sign out one session after confirmation, and the footer can sign out every session.
+
+Switching resets account-scoped state while the outgoing token is still valid, cancels in-flight account reads, activates the target Clerk session, lands on Profile, and waits for the new account to hydrate. A failed activation rolls back to the outgoing session where possible. Checkout and pack opening lock switching and adding: the entry stays visible or disabled with the reason, and the action is refused until the flow finishes. Sign-out and account switching also clear account-scoped search indexes, Handoff activity, widget credentials/snapshots/jobs, settings caches, and push identity state; server authorization remains authoritative.
+
+**Add account** closes the sheet before opening `/accounts/add`. iOS 26 presents it as a form sheet; older iOS, Android, and web use a modal. The cap, lock, or unloaded session list blocks the form.
 
 ## Quest, Fan Rep, rewards, and pass surfaces
 
@@ -67,7 +79,7 @@ When you open an active `/binder/shared/<token>` link while signed in, you see a
 - **HQ Live Large:** The large Home Screen widget shows a live match hero and up to six favorite or followed club rows. A row can show the squad label even without a matchup. When available, the latest play appears below the game status. In **Edit Widget**, select **Pinned club** to move that club to the first row without filtering the request, or leave **Automatic** to keep the usual order. The medium layout shows only the hero. If there is no live match, it shows an idle hero rather than the previous final score.
 - **Wallet widget:** The small and medium Home Screen layouts open your wallet. The D-Sports Cash balance is hidden by default. Use **Show wallet balance on widgets** in the app's widget settings to reveal it on this device.
 - **Add-widget guide:** The guide can appear once per type of moment: following a club, viewing a live match, or seeing its final result. Installing Rank or standard Live, or choosing **Don't show again**, suppresses future automatic prompts. You can still open **Show the setup guide** from the app's widget settings.
-- **Widget server refresh:** Refresh buttons and WidgetKit timelines fetch authenticated snapshots without React Native JS. Missing credentials leave cached data; expired/rejected credentials and failed requests preserve data with stale feedback. WidgetKit controls actual delivery. The host listener can also refresh Rank and standard Live. See [widget configuration](/repositories/d-sports-engage-native/architecture#widget-controls-and-interaction-configuration) for timing and rebuild requirements.
+- **Widget server refresh:** Refresh buttons and WidgetKit timelines fetch authenticated snapshots without React Native JS. Missing credentials leave cached data; expired/rejected credentials and failed requests preserve data with stale feedback. WidgetKit controls actual delivery. The host listener can also refresh Rank and standard Live. Crested live cards use server-resolved raster art rather than SVG: iOS redraws downloaded crests into transparent square tiles in the shared App Group cache and keeps a club-keyed alias so later pushes can retain the crest, while Android caches crest files for Glide/expo-image and keeps the last good crest when a refresh fails. See [widget configuration](/repositories/d-sports-engage-native/architecture#widget-controls-and-interaction-configuration) for timing and rebuild requirements.
 - **Scan Arena QR control:** on iOS 18+, you can use the control in Control Center, Lock Screen quick actions, or supported Action Buttons. It launches the app at `engagenative://leaderboard/scan-qr` through normal auth/onboarding gates. It does not scan or submit a check-in inside the control. This uses the existing widget target and is separate from the Siri shortcut. A rebuilt binary is required; see [widget configuration](/repositories/d-sports-engage-native/architecture#widget-controls-and-interaction-configuration).
 - **Add to calendar:** upcoming HQ cards and pre-game match actions open the system event editor on iOS/Android, not web. `lib/hq/add-to-calendar.ts` builds an event from the fixture start time with a 150-minute duration, optional venue, match deep link in notes, and a 30-minute pre-game alarm. Invalid dates or unavailable APIs do not create an event. The helper distinguishes saved, opened, canceled, and error outcomes: Android's `done` response means the editor was opened, not confirmed saving. There is no silent calendar write or server-side calendar synchronization.
 
@@ -196,7 +208,7 @@ See [Spotlight and Handoff integration](/repositories/d-sports-engage-native/arc
 
 For Android's public-profile link transport rather than signed passes, see [NFC sharing](/repositories/d-sports-engage-native/feature-mapping#android-nfc-sharing-and-arena-check-in).
 
-The **Add to Apple Wallet** button is available on the fan's own profile for a Fan ID, eligible team leaderboards for club membership (the existing `showAlertsBell` gate plus a team ID), and HQ match bodies for an arena-event pass. It is hidden when signed out, on Android/web, in older binaries without the native module, and where PassKit cannot add passes.
+The **Add to Apple Wallet** button is available on the fan's own profile for a Fan ID, eligible team leaderboards for club membership (the existing `showAlertsBell` gate plus a team ID), and HQ match bodies for an arena-event pass. It is hidden when signed out, on Android/web, in older binaries without the native module, and where PassKit cannot add passes. While pass issuance is pre-release, the API also restricts it to superadmin or dev-label accounts and returns `403 PASSES_NOT_RELEASED` to other signed-in callers.
 
 On tap, the hook prevents concurrent requests, fetches a signed pass through the authenticated API client, and presents Apple's native confirmation sheet. The client does not generate/sign passes or add them silently. Native completion checks whether the pass is in Wallet; dismissing the sheet is not itself success. The hook can recheck the returned identity, updates local added state, and shows localized success/error feedback, including a configuration message for a 503. The shipped CTA does not supply the optional known-pass identity for an initial Wallet check, so added state is not a persistent cross-mount status cache. There is no automatic pass refresh. Android has a separate Google Wallet integration below.
 
@@ -204,7 +216,7 @@ See [native configuration](/repositories/d-sports-engage-native/architecture#app
 
 ## Google Wallet passes
 
-PR #1421 adds **Add to Google Wallet** on Android at the same three entry points as Apple Wallet:
+PR #1421 adds **Add to Google Wallet** on Android at the same three entry points as Apple Wallet. The same pre-release server gate applies: only superadmin or dev-label accounts can issue passes, and other signed-in callers receive `403 PASSES_NOT_RELEASED`.
 
 | Pass | Source and entry point |
 | --- | --- |

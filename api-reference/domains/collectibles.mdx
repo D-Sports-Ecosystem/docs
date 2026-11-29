@@ -13,7 +13,20 @@ Collectibles APIs include pack browsing, purchase lifecycle, opening packs, user
 - User inventory: `/api/user/collectibles`, `/api/user/packs`, `/api/user/packs/opened`
 - Featured showcase: `GET/PUT /api/user/featured-collectibles`
 - Binders: `/api/binders*`
-- Provenance: `GET /api/v1/cards/{id}/provenance`
+- Collectible sets: `GET /api/collectible-sets`, `POST /api/collectible-sets/{setId}/trade-in`, `POST /api/collectible-sets/{setId}/redeem`
+- Card reads: `GET /api/v1/collectibles/{id}`, `GET /api/v1/cards/{id}/provenance`
+
+## Collectible sets
+
+`GET /api/collectible-sets` is authenticated. It returns sets the fan follows or favorites, sets where they own a member, and completed sets. Each set includes `owned`, `total`, sorted `missingCollectibleIds`, `completed`, `redeemable`, published `tradeInRates` and `redeemCosts`, and `members`.
+
+Each member carries the card name, art, rarity, `owned`, and `quantity`, ordered Common through Mythic and then by name. Holdings are scoped to the active wallet (`?walletAddress=` when supplied and linked to the fan, otherwise the primary wallet) plus unassigned legacy rows, and locked copies count as owned. `pointsBalance` is a set-point balance, not D-Sports Cash. A fan who already owns the full set receives the fan-level cosmetic badge once on this read.
+
+`POST /api/collectible-sets/{setId}/trade-in` burns only duplicate copies for set points. It never burns the last copy, a listed or offered copy, or a minted/minting copy. `POST /api/collectible-sets/{setId}/redeem` spends set points on one missing Common or Rare member and adds it to the fan's primary wallet and default binder when one exists. Both mutations are idempotent by `idempotencyKey`; reusing a key with different inputs returns `409 IDEMPOTENCY_KEY_CONFLICT`.
+
+## Public collectible read
+
+`GET /api/v1/collectibles/{id}` reads one published collectible by CUID or unique case-insensitive slug. Add `team` (id or slug) when two clubs share a slug. Anonymous callers receive `viewer: null`; signed-in callers also receive a viewer block built only from their own ownership, binder, and featured-card rows. Drafts, unknown ids, ambiguous slugs, and slug/team misses all return the same `404` so drafts are not enumerable. Anonymous responses are edge-cacheable for 60 seconds with an ETag and `Vary: Authorization`; signed-in or credentialed responses are private and uncached. The route is limited to 60 requests per minute per fan or hashed client address.
 
 ## Featured collectibles
 

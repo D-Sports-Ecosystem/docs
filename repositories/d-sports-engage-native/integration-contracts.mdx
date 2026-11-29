@@ -36,7 +36,7 @@ The app does not send [`sourceLocale`](/api-reference/domains/social-locker-room
 
 ## Apple Wallet and App Clip contracts
 
-- Add a pass to Apple Wallet with `POST /api/v1/passes/apple-wallet` and a Clerk bearer token. Send `{ "passKind": "fan_id" | "club_membership" | "arena_event", "teamId"?, "gameId"?, "format": "base64" }` then decode `data.pkpassBase64` to bytes, build a `PKPass` from that `Data`, and present it with `PKAddPassesViewController`. `club_membership` needs the `teamId` of an Engage partner club the fan has joined; a non-partner club or an unjoined club returns `403`. Unknown body fields return `400`.
+- Add a pass to Apple Wallet with `POST /api/v1/passes/apple-wallet` and a Clerk bearer token. During pre-release the API accepts issuance only for superadmin or dev-label accounts and returns `403 PASSES_NOT_RELEASED` to other signed-in callers. Send `{ "passKind": "fan_id" | "club_membership" | "arena_event", "teamId"?, "gameId"?, "format": "base64" }` then decode `data.pkpassBase64` to bytes, build a `PKPass` from that `Data`, and present it with `PKAddPassesViewController`. `club_membership` needs the `teamId` of an Engage partner club the fan has joined; a non-partner club or an unjoined club returns `403`. Unknown body fields return `400`.
 - Treat `503 CONFIGURATION_ERROR` from the pass route as "Wallet passes not available yet" and hide or disable the add-to-Wallet entry point.
 - The iOS App Clip (`LU58V6484P.com.dsports.wallet.beta.Clip`) is invoked on `https://app.d-sports.org/clip/arena/<id>`, where `<id>` is a game event ID, team ID, or team slug. Apple reads the association file from the invocation host, so `app.d-sports.org/.well-known/apple-app-site-association` must serve the API's AASA (via the engage-native Vercel rewrite). That file lists `/clip` and `/clip/*` under `applinks` and the clip under `appclips`.
 - If the invocation has a valid arena ID, the App Clip loads its preview from `GET /api/v1/app-clips/arena/{id}` without auth. An invocation without an ID shows the scan prompt without calling the endpoint. Send the last `ETag` as `If-None-Match`; you get `304` only while it still matches the current preview. A `404` means the ID matches no game or club.
@@ -66,6 +66,13 @@ The app does not send [`sourceLocale`](/api-reference/domains/social-locker-room
 - `GET /api/leagues/{leagueId}/standings` is public HQ standings. `leagueId` is the Prisma id or slug. The response is `{ rows, tiebreakRules, tables }`. `rows` is one team each. `tables` lists every remaining scope. Empty `rows` mean the league cannot be scored honestly.
 - Call `GET /api/teams/{id}/head-to-head?opponentId=` for the public series. You get `{ record, meetings }` for the five most recent decided meetings. Omit `opponentId`, or send the same id as `{id}`, and you get `400`.
 - Synced canonical data changes can propagate asynchronously; client should tolerate short-lived staleness.
+- Native player detail uses signed-in `GET /api/v1/players/{id}`. Send optional `season` as a start year; omit it for the current hockey season. Treat inactive players as valid `200` payloads with `isActive: false`, and do not expect vendor ids, roster columns, or tier fields.
+
+## Collectible set and card-read contracts
+
+- The Binders tab Sets segment reads `GET /api/collectible-sets`. Use `members[]` for card name, art, rarity, `owned`, and `quantity`; the server orders members Common through Mythic and scopes holdings to the active wallet. `pointsBalance` is non-cash set points.
+- Duplicate trade-in is `POST /api/collectible-sets/{setId}/trade-in`; redemption is `POST /api/collectible-sets/{setId}/redeem`. Send a client-held `idempotencyKey` and replay the stored receipt when the same key and inputs repeat.
+- Context-free card links read `GET /api/v1/collectibles/{id}` by CUID or unique slug. Pass `team` only to disambiguate a shared slug. Handle a signed-in `viewer` block as additive, and treat every draft/unknown/ambiguous miss as the same `404`.
 
 ## Binder PIN contract
 
@@ -188,11 +195,13 @@ Pack open, `GET /api/user/packs/opened`, `GET /api/user/collectibles`, and the o
 - `GET /api/user` returns `interests` on the authenticated profile payload.
 - Retroactive gate: users with `onboardingComplete=true` and empty `interests` are redirected to `/(onboarding)/interests` until at least one interest is saved.
 
-## Settings and notifications
+## Settings, accounts, and notifications
 
 - `GET/PATCH /api/user/settings` is the settings SoT. `privateProfile` mirrors `isPrivate`.
 - Persist `notifyTeams`, `notifyMilestones`, and `notifyCommunity` as separate booleans. Do not collapse them.
 - Inbox types include `GAME_ALERT` and `RATING`.
+- Account switching is client-side Clerk session activation, not a D-Sports session API. The only API contract is rollout configuration: native reads `accountSwitcherEnabled` from `GET /api/mobile/version`; the web dashboard reads `GET /api/config/account-switcher`. Treat missing or non-true values as off. Do not use the public config read as proof that a given fan may switch accounts.
+- A switch must reset account-scoped local state before activating the target session, then cancel stale reads and wait for hydration. Sign-out/switch cleanup attempts widget-token revocation and clears widget credentials, snapshots, validators, jobs, search indexes, Handoff activity, settings caches, and push identity state. Backend endpoints still authorize every read and mutation as the active user.
 
 ## In-App Assistant contracts
 
@@ -217,7 +226,7 @@ Non-secret metadata lives in App Group UserDefaults.
 Rank and standard Live use the base snapshot without `include`, including when refreshed by the host JS listener. The native HQ Live Large refresher adds `?include=clubs`; the native Wallet refresher adds `?include=wallet`. Current iOS refreshes do not send `clubIds` or request `packs`. See [widget snapshot behavior](/repositories/d-sports-api/platform-infra/behavior#widget-snapshot) for the server's live club fields, drop timing, and filter and cache rules.
 
 The patched `expo-widgets` AppIntent/timeline refresher calls the snapshot endpoint without JS.
-For HQ Live Large club rows, it reads `clubs[].game.lastPlay` and prefers `clubs[].game.squadLabel` over the club-level `clubs[].squadLabel` fallback. These fields are optional; the medium layout does not render club rows.
+For HQ Live Large club rows, it reads `clubs[].game.lastPlay` and prefers `clubs[].game.squadLabel` over the club-level `clubs[].squadLabel` fallback. These fields are optional; the medium layout does not render club rows. Crest URLs are raster-only in native rendering. iOS downloads server-resolved raster crests, redraws them into transparent square App Group tiles, and aliases the followed club by slug so a later push can reuse the crest; SVG-only crests are skipped rather than rendered. Android uses cached local crest files for Glide/expo-image and keeps the last good file when a download or refresh fails.
 The host JS provider selects a cached Clerk JWT only when the Keychain read returns no token.
 A 401/403 clears the native token.
 The host JS provider does not retry that request with Clerk.
@@ -282,7 +291,7 @@ See [NFC behavior](/repositories/d-sports-engage-native/feature-mapping#android-
 
 ### Google Wallet
 
-Use the existing [Platform API](/api-reference/domains/platform-infra) and [Platform behavior](/repositories/d-sports-api/platform-infra/behavior#pass-issuance-and-widget-refresh) for authentication, responses, and server errors. For a `fan_id`, omit the body. For `club_membership`, send the `teamId` (ID or slug) of an Engage partner club the fan has joined. Any other club is forbidden. For `arena_event`, send a `gameId` or `teamId` to scope the pass, or omit both for a general pass. The shipped Android client from PR #1421 uses `walletPass.issueGoogleWalletPass` in `lib/api/wallet-pass-api.ts`; it does not generate or sign passes. Saving an event pass does not check the fan in.
+Use the existing [Platform API](/api-reference/domains/platform-infra) and [Platform behavior](/repositories/d-sports-api/platform-infra/behavior#pass-issuance-and-widget-refresh) for authentication, responses, and server errors. During pre-release the API accepts issuance only for superadmin or dev-label accounts and returns `403 PASSES_NOT_RELEASED` to other signed-in callers. For a `fan_id`, omit the body. For `club_membership`, send the `teamId` (ID or slug) of an Engage partner club the fan has joined. Any other club is forbidden. For `arena_event`, send a `gameId` or `teamId` to scope the pass, or omit both for a general pass. The shipped Android client from PR #1421 uses `walletPass.issueGoogleWalletPass` in `lib/api/wallet-pass-api.ts`; it does not generate or sign passes. Saving an event pass does not check the fan in.
 
 `hooks/use-google-wallet-pass.android.ts` hands the signed JWT to the Pay API through `lib/google-wallet/native.android.ts`. If native availability is false or saving returns `unavailable`, it opens the server Save URL through `Linking.canOpenURL`/`openURL`. The wrapper accepts only a nonempty suffix after `https://pay.google.com/gp/v/save/`. Do not cache or log the JWT or Save URL. Native cancellation does not trigger fallback; native errors show error feedback. Browser opening does not prove saving, and only native `saved` updates the mounted hook's added state.
 

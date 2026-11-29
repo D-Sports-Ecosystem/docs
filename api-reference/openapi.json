@@ -7061,7 +7061,7 @@
           "Logout"
         ],
         "summary": "Logout (redirect)",
-        "description": "Redirects to login.",
+        "description": "Revokes the current session and redirects to /login. Deletes the __session and __client_uat cookies only when this browser has no other active session.",
         "security": [],
         "responses": {
           "302": {
@@ -7074,11 +7074,11 @@
           "Logout"
         ],
         "summary": "Logout",
-        "description": "Signs out the user.",
+        "description": "Revokes the current session. data.remainingSessions is the number of other active sessions on this browser. Clerk cookies are cleared only when that count is 0.",
         "security": [],
         "responses": {
           "200": {
-            "description": "{ success: true }"
+            "description": "{ success: true, data: { remainingSessions: number } }"
           }
         }
       }
@@ -13095,6 +13095,458 @@
         "responses": {
           "200": {
             "description": "{ success }"
+          }
+        }
+      }
+    },
+    "/api/v1/collectibles/{id}": {
+      "get": {
+        "tags": [
+          "Collectibles",
+          "Collectibles and packs"
+        ],
+        "summary": "Get one collectible by id or unique slug",
+        "description": "Public catalogue read behind context-free card links. id is a cuid or a case-insensitive slug that matches exactly one row; team (id or slug) scopes a slug two clubs share. Anonymous callers get viewer: null; a signed-in caller also gets a viewer block built only from their own UserCollectible, BinderCard and UserFeaturedCollectible rows. Draft, unknown, ambiguous-slug and slug/team-miss all share one 404 so drafts are not distinguishable from misses; admins read drafts through /api/admin/collectibles/{id}. metadata, contractTokenId, renderRequestId and lockedBy are never sent. An anonymous response with no session credential is edge-cacheable for 60s with an ETag and Vary: Authorization; a signed-in response, and any request carrying Authorization or Cookie, is private, no-store with no ETag. Limited to 60 requests per 60s per fan, or per hashed client address when anonymous (collectibles.get); 429 when over and 503 when the limiter is unavailable. A bad id or team is 400 and does not consume the limiter.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+            },
+            "description": "Collectible.id or a unique Collectible.slug."
+          },
+          {
+            "name": "team",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Team id or slug. Scopes a slug that more than one club uses. Saved slugs keep any leading hyphen. A well-formed value that matches no team is 404."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ success, data: CollectibleDetail }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "slug",
+                        "name",
+                        "description",
+                        "image",
+                        "imageThumbhash",
+                        "spinVideoUrl",
+                        "modelUrl",
+                        "finish",
+                        "fixture",
+                        "rarity",
+                        "category",
+                        "status",
+                        "supply",
+                        "minted",
+                        "player",
+                        "team",
+                        "cardTemplate",
+                        "value",
+                        "valueBreakdown",
+                        "viewer"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string",
+                          "description": "Public key, unique per team."
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "image": {
+                          "type": "string"
+                        },
+                        "imageThumbhash": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "spinVideoUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "modelUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "finish": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Allow-listed finish id; null renders none."
+                        },
+                        "fixture": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Allow-listed fixture id; null inherits the pack fixture."
+                        },
+                        "rarity": {
+                          "type": "string",
+                          "enum": [
+                            "COMMON",
+                            "RARE",
+                            "EPIC",
+                            "LEGENDARY",
+                            "MYTHIC"
+                          ]
+                        },
+                        "category": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "retired"
+                          ],
+                          "description": "Only active and retired cards are readable; a draft is 404."
+                        },
+                        "supply": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "minted": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "player": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "description": "Roster player on the card (lib/collectible-player.ts). Null when no player is linked.",
+                          "required": [
+                            "id",
+                            "name",
+                            "position",
+                            "jerseyNumber",
+                            "teamName"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "position": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Roster code as stored (F, C, LW, RW, D, G). Null when blank."
+                            },
+                            "jerseyNumber": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "teamName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "The card's club, not the player's current team."
+                            }
+                          }
+                        },
+                        "team": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name",
+                            "slug"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "slug": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "cardTemplate": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "description": "Rarity front the app renders for this card; null when no publish audit proves one.",
+                          "required": [
+                            "key",
+                            "version"
+                          ],
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "value": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Display value in whole points; null when the value tables could not be read. Credits nothing."
+                        },
+                        "valueBreakdown": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "description": "How the display value was computed. Null when the value tables could not be read.",
+                          "required": [
+                            "rarityBase",
+                            "subjectFactor",
+                            "momentFactor",
+                            "momentType"
+                          ],
+                          "properties": {
+                            "rarityBase": {
+                              "type": "number"
+                            },
+                            "subjectFactor": {
+                              "type": "number"
+                            },
+                            "momentFactor": {
+                              "type": "number"
+                            },
+                            "momentType": {
+                              "type": "string",
+                              "enum": [
+                                "PORTRAIT",
+                                "ACTION",
+                                "MILESTONE",
+                                "GAME_WINNER"
+                              ]
+                            }
+                          }
+                        },
+                        "viewer": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "description": "Signed-in caller's own rows for this card. Null for anonymous callers.",
+                          "required": [
+                            "owns",
+                            "quantity",
+                            "lockedQuantity",
+                            "featured",
+                            "copies",
+                            "binders"
+                          ],
+                          "properties": {
+                            "owns": {
+                              "type": "boolean"
+                            },
+                            "quantity": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "lockedQuantity": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "featured": {
+                              "type": "boolean"
+                            },
+                            "copies": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "quantity",
+                                  "lockedQuantity",
+                                  "acquiredAt",
+                                  "source",
+                                  "walletAddress",
+                                  "serial"
+                                ],
+                                "properties": {
+                                  "quantity": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "lockedQuantity": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "acquiredAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "source": {
+                                    "type": "string"
+                                  },
+                                  "walletAddress": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "description": "The caller's own wallet only."
+                                  },
+                                  "serial": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "description": "The caller's lowest recorded serial for this card. Serials are recorded per mint, so the same value repeats on each copy.",
+                                    "required": [
+                                      "number",
+                                      "total"
+                                    ],
+                                    "properties": {
+                                      "number": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "total": {
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "binders": {
+                              "type": "array",
+                              "description": "The caller's PIN-free binders holding this card.",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "quantity",
+                                  "shelf",
+                                  "order"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "quantity": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "shelf": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "order": {
+                                    "type": "integer"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "public, s-maxage=60, stale-while-revalidate=300 for an anonymous request with no session credential; private, no-store for a signed-in request or one carrying Authorization or Cookie."
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Anonymous catalogue only. Send it back as If-None-Match for a 304."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Anonymous If-None-Match matched the catalogue ETag. No body."
+          },
+          "400": {
+            "description": "VALIDATION_ERROR — blank or malformed id, or malformed team. Does not consume the limiter."
+          },
+          "404": {
+            "description": "NOT_FOUND — unknown id, draft, ambiguous slug, or slug outside the supplied team."
+          },
+          "429": {
+            "description": "RATE_LIMITED — over 60 requests per 60s."
+          },
+          "500": {
+            "description": "INTERNAL_ERROR"
+          },
+          "503": {
+            "description": "RATE_LIMITER_UNAVAILABLE — limiter outage or an anonymous request with no client address."
           }
         }
       }
@@ -19865,6 +20317,139 @@
         }
       }
     },
+    "/api/admin/game-alerts": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get game-alert fan-out guard settings",
+        "description": "Platform admin or superadmin only (isPlatformAdmin); moderators and club managers are forbidden. Returns the singleton GameAlertSettings record (or built-in defaults when unseeded) and emits an audit log entry. Responses are private, no-store.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current game-alert fan-out guard settings",
+            "headers": {
+              "Cache-Control": {
+                "description": "Admin settings and handled errors must not be cached.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GameAlertSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Platform admin only"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Update game-alert fan-out guard settings",
+        "description": "Platform admin or superadmin only (isPlatformAdmin). Accepts a strict partial update of GameAlertSettings validated by gameAlertSettingsUpdateSchema (unknown keys and empty updates return 400 VALIDATION_ERROR), persists to the singleton default row, and emits an audit log entry recording previous, next, and changedKeys. Responses are private, no-store.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameAlertSettingsUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated game-alert fan-out guard settings",
+            "headers": {
+              "Cache-Control": {
+                "description": "Admin settings and handled errors must not be cached.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GameAlertSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON or schema validation failure"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Platform admin only"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        }
+      }
+    },
     "/api/admin/card-value": {
       "get": {
         "tags": [
@@ -20698,7 +21283,18 @@
           "Collectibles"
         ],
         "summary": "Collectible set progress",
-        "description": "Authenticated. Sets the fan follows or favorites, sets where they own a member, and sets they have completed. Each set includes owned/total, sorted missing collectible ids, completion, and redeemable common/rare cards. pointsBalance is a non-cash set-point balance. tradeInRates and redeemCosts are the published point tables. A fan who already owns a full set is granted the cosmetic badge once on this read.",
+        "description": "Authenticated. Sets the fan follows or favorites, sets where they own a member, and sets they have completed. Each set includes owned/total, sorted missing collectible ids, completion, redeemable common/rare cards, and members (every card in the set with name, art, rarity, owned, and quantity, ordered COMMON to MYTHIC, then name, then collectibleId). Holdings (owned, missingCollectibleIds, completed, redeemable, and members[].owned / members[].quantity) are scoped to the active wallet (?walletAddress when provided, validated against the fan's linked wallets; otherwise the fan's primary wallet — oldest CUSTODIAL, else oldest of any type) plus unassigned legacy rows (walletAddress: null) until api#939, and include locked copies. pointsBalance is a non-cash set-point balance. tradeInRates and redeemCosts are the published point tables. A fan who already owns a full set is granted the fan-level cosmetic badge once on this read.",
+        "parameters": [
+          {
+            "name": "walletAddress",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional linked wallet address (case-insensitive) to scope holdings to. When omitted or blank, defaults to the fan's primary wallet (oldest CUSTODIAL, else oldest of any type). Unassigned legacy rows (walletAddress: null) are included alongside the resolved wallet until api#939."
+          }
+        ],
         "security": [
           {
             "bearerAuth": []
@@ -20794,8 +21390,14 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid wallet address format (VALIDATION_ERROR)"
+          },
           "401": {
             "description": "Authentication required (UNAUTHORIZED)"
+          },
+          "403": {
+            "description": "WALLET_NOT_LINKED — ?walletAddress names a wallet not linked to the fan."
           }
         }
       }
@@ -21151,7 +21753,7 @@
           "Players"
         ],
         "summary": "Search the player directory",
-        "description": "Authenticated typeahead over active roster players. Name contains q (case-insensitive); names that start with q come first, then alphabetical.",
+        "description": "Authenticated typeahead over active roster players. Name contains q (case-insensitive). A one-character q is prefix-only. Longer queries put names that start with q first, then the other matches, each alphabetical.",
         "security": [
           {
             "bearerAuth": []
@@ -21162,9 +21764,10 @@
             "name": "q",
             "in": "query",
             "required": true,
+            "description": "1–64 characters. One character is a prefix match only.",
             "schema": {
               "type": "string",
-              "minLength": 2,
+              "minLength": 1,
               "maxLength": 64
             }
           },
@@ -21270,6 +21873,351 @@
           },
           "500": {
             "description": "INTERNAL_ERROR"
+          }
+        }
+      }
+    },
+    "/api/v1/players/{id}": {
+      "get": {
+        "tags": [
+          "Players"
+        ],
+        "summary": "Get one player for the native detail screen",
+        "description": "Signed-in player detail. season is an optional start year (2000–2100) and defaults to the current hockey season. Inactive players return 200 with isActive false. Unknown ids return 404. The payload has no vendor id, roster column, or tier. Limited to 60 requests per 60s per fan (players.get). A limiter outage fails closed (503). A bad season is 400 and does not consume the limiter.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Player.id."
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$"
+            },
+            "description": "Season start year, 2000–2100. Omitted means the current hockey season."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ success, data: PlayerDetail }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "position",
+                        "jerseyNumber",
+                        "imageUrl",
+                        "isActive",
+                        "height",
+                        "weight",
+                        "birthYear",
+                        "hometown",
+                        "nationality",
+                        "division",
+                        "seasons",
+                        "draftInfo",
+                        "team",
+                        "availability",
+                        "career",
+                        "seasonStats"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "position": {
+                          "type": "string"
+                        },
+                        "jerseyNumber": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "imageUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "height": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "weight": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "birthYear": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "hometown": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "nationality": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "division": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "seasons": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "draftInfo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "team": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name",
+                            "slug",
+                            "abbrev",
+                            "nickname",
+                            "logoUrl",
+                            "logoPng",
+                            "sport"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "slug": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "abbrev": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "nickname": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "logoUrl": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "logoPng": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sport": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "availability": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "required": [
+                            "status",
+                            "detail",
+                            "expectedReturn",
+                            "updatedAt"
+                          ],
+                          "properties": {
+                            "status": {
+                              "type": "string"
+                            },
+                            "detail": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "expectedReturn": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "updatedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            }
+                          }
+                        },
+                        "career": {
+                          "type": "object",
+                          "required": [
+                            "gamesPlayed",
+                            "goals",
+                            "assists",
+                            "points"
+                          ],
+                          "properties": {
+                            "gamesPlayed": {
+                              "type": "integer"
+                            },
+                            "goals": {
+                              "type": "integer"
+                            },
+                            "assists": {
+                              "type": "integer"
+                            },
+                            "points": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "seasonStats": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "required": [
+                            "season",
+                            "computedAt",
+                            "effective"
+                          ],
+                          "properties": {
+                            "season": {
+                              "type": "integer"
+                            },
+                            "computedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "effective": {
+                              "type": "object",
+                              "required": [
+                                "gamesPlayed",
+                                "gamesCounted",
+                                "goals",
+                                "assists",
+                                "points",
+                                "pim"
+                              ],
+                              "properties": {
+                                "gamesPlayed": {
+                                  "type": "integer"
+                                },
+                                "gamesCounted": {
+                                  "type": "integer"
+                                },
+                                "goals": {
+                                  "type": "integer"
+                                },
+                                "assists": {
+                                  "type": "integer"
+                                },
+                                "points": {
+                                  "type": "integer"
+                                },
+                                "pim": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR — bad season"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "NOT_FOUND — no player with this id"
+          },
+          "429": {
+            "description": "RATE_LIMITED — players.get"
+          },
+          "500": {
+            "description": "INTERNAL_ERROR"
+          },
+          "503": {
+            "description": "RATE_LIMITER_UNAVAILABLE"
           }
         }
       }
@@ -25679,7 +26627,7 @@
           "Engage"
         ],
         "summary": "Issue a signed Apple Wallet pass",
-        "description": "Authenticated. Issues a signed Apple Wallet .pkpass for the caller (pass type pass.com.dsports.wallet). passKind is fan_id (default), club_membership (teamId required; only for an Engage partner club the caller has joined, else 403) or arena_event (gameId and/or teamId). format binary (default) returns application/vnd.apple.pkpass bytes as an attachment; format base64 returns { success, data: { passTypeIdentifier, serialNumber, passKind, contentType, filename, pkpassBase64 } } for PKAddPassesViewController. Both responses send Cache-Control: no-store. The body is capped at 4 KB. Returns 503 CONFIGURATION_ERROR until the pass signing certificates are configured on the server.",
+        "description": "Authenticated (pre-release: restricted to superadmin role or dev label; other signed-in callers receive 403 PASSES_NOT_RELEASED). Issues a signed Apple Wallet .pkpass for the caller (pass type pass.com.dsports.wallet). passKind is fan_id (default), club_membership (teamId required; only for an Engage partner club the caller has joined, else 403) or arena_event (gameId and/or teamId). format binary (default) returns application/vnd.apple.pkpass bytes as an attachment; format base64 returns { success, data: { passTypeIdentifier, serialNumber, passKind, contentType, filename, pkpassBase64 } } for PKAddPassesViewController. Both responses send Cache-Control: no-store. The body is capped at 4 KB. Returns 503 CONFIGURATION_ERROR until the pass signing certificates are configured on the server.",
         "security": [
           {
             "bearerAuth": []
@@ -25764,7 +26712,7 @@
             "description": "UNAUTHORIZED"
           },
           "403": {
-            "description": "FORBIDDEN (club_membership pass for a non-partner club, or a partner club the caller has not joined)"
+            "description": "PASSES_NOT_RELEASED (pre-release issuance is restricted to accounts with the superadmin role or a dev label) or FORBIDDEN (club_membership pass for a non-partner club, or a partner club the caller has not joined)"
           },
           "404": {
             "description": "NOT_FOUND (team or game not found)"
@@ -25785,7 +26733,7 @@
           "Engage"
         ],
         "summary": "Issue a signed Google Wallet pass",
-        "description": "Authenticated. Returns a signed savetowallet JWT and Google Wallet Save URL for the caller. Omit the body or passKind for a fan ID. Only Engage partner clubs the caller has joined qualify for club_membership. arena_event uses the game, the team, or a general pass when neither is supplied; signing does not perform arena check-in. The body is capped at 4 KiB.",
+        "description": "Authenticated (pre-release: restricted to superadmin role or dev label; other signed-in callers receive 403 PASSES_NOT_RELEASED). Returns a signed savetowallet JWT and Google Wallet Save URL for the caller. Omit the body or passKind for a fan ID. Only Engage partner clubs the caller has joined qualify for club_membership. arena_event uses the game, the team, or a general pass when neither is supplied; signing does not perform arena check-in. The body is capped at 4 KiB.",
         "security": [
           {
             "bearerAuth": []
@@ -25868,7 +26816,7 @@
             "description": "UNAUTHORIZED"
           },
           "403": {
-            "description": "FORBIDDEN (not a member of the requested Engage partner club)"
+            "description": "PASSES_NOT_RELEASED (pre-release issuance is restricted to accounts with the superadmin role or a dev label) or FORBIDDEN (not a member of the requested Engage partner club)"
           },
           "404": {
             "description": "NOT_FOUND (team or game not found) or USER_NOT_PROVISIONED"
@@ -29986,6 +30934,370 @@
           }
         }
       }
+    },
+    "/api/v1/search": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "operationId": "getUnifiedSearch",
+        "summary": "Search fans, teams, players, listings, posts, and news in one call",
+        "description": "Signed-in unified search. Fans, players, and listings reuse the existing server search functions. Teams are a bounded read of clubs that already have a partner or global leaderboard, and this route does not create a board. Posts and news match Locker Room post content and news titles with the feed's visibility rules (published, not future-scheduled, not demo, no blocked author, private only for the author or a follower, and the feed's `never` preferences; news is published, not future, not demo). `partial` is true when a group misses its time budget and comes back empty. `top` holds at most 3 hits with score at least 0.75, at most one per group. `score` is 0.8 × text match + 0.2 × popularity, plus 0.05 when the fan follows the team or the post's author. Limited to 60 requests per 60s per fan (429). A limiter outage fails closed (503). Responses are private and not stored. A one-character q is prefix-only. The players group is omitted when the fan follows no catalog sport. Each group's seeAll links the existing per-domain endpoint. Player search accepts a one-character q as prefix-only.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Search text. Trimmed length must be 1–64. A one-character query is prefix-only."
+            },
+            "required": true,
+            "description": "Search text. Trimmed length must be 1–64. A one-character query is prefix-only.",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Comma-separated subset of fans, teams, players, listings, posts, news. Omitted means every group. Unknown, empty, or duplicate tokens are rejected. Response order stays canonical."
+            },
+            "required": false,
+            "description": "Comma-separated subset of fans, teams, players, listings, posts, news. Omitted means every group. Unknown, empty, or duplicate tokens are rejected. Response order stays canonical.",
+            "name": "groups",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]|10)$",
+              "description": "Per-group cap, an integer from 1 to 10. Default 5. Out of range is rejected, not clamped."
+            },
+            "required": false,
+            "description": "Per-group cap, an integer from 1 to 10. Default 5. Out of range is rejected, not clamped.",
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ success: true, data: SearchResponse }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSuccess"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid q, groups, or limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-fan rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A search group failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limiter unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/config/account-switcher": {
+      "get": {
+        "tags": [
+          "Config"
+        ],
+        "operationId": "getAccountSwitcherConfig",
+        "summary": "Account switcher server switch",
+        "description": "Public read of accountSwitcherEnabled for the web dashboard. Cached 60s on the same tag as GET /api/mobile/version. Missing row or column returns enabled: false. No shared Cache-Control.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "{ success, data: { enabled } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSwitcherConfigSuccess"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed to read the switch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/app-settings": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "getAppSetting",
+        "summary": "Read an app switch and its audit trail",
+        "description": "Super admin only. key=accountSwitcherEnabled returns the current boolean and the newest 20 AppSettingAudit rows. Private, no-store.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "accountSwitcherEnabled"
+              ]
+            },
+            "required": true,
+            "name": "key",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ success, data: AppSettingView }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingViewSuccess"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown or missing key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Super admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "App version config not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed to read the setting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "patchAppSetting",
+        "summary": "Change an app switch and write an audit row",
+        "description": "Super admin only. The setting update and one AppSettingAudit row commit in the same transaction. A repeat of the current value writes no audit row and does not expire the cache. A real change expires the mobile-version cache immediately (revalidateTag expire 0).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "enum": [
+                      "accountSwitcherEnabled"
+                    ]
+                  },
+                  "value": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "key",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ success, data: { key, value, changed } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingPatchSuccess"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Super admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Config row or actor not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The setting changed concurrently",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 4 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed to update the setting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -31019,6 +32331,9 @@
           "teamHqEnabled": {
             "type": "boolean"
           },
+          "accountSwitcherEnabled": {
+            "type": "boolean"
+          },
           "packOpen": {
             "type": "object",
             "properties": {
@@ -31079,6 +32394,7 @@
           "androidApkBuildId",
           "androidApkPublishedAt",
           "teamHqEnabled",
+          "accountSwitcherEnabled",
           "packOpen",
           "updatedAt",
           "inviteRequiredFrom",
@@ -31659,6 +32975,73 @@
               "MILESTONE",
               "GAME_WINNER"
             ]
+          }
+        }
+      },
+      "GameAlertSettings": {
+        "type": "object",
+        "description": "Platform-wide game-alert fan-out guard settings.",
+        "required": [
+          "farFutureGuardEnabled",
+          "softTerminalLeadHours",
+          "bulkFlipGuardEnabled",
+          "bulkFlipThreshold",
+          "updatedAt",
+          "updatedBy"
+        ],
+        "properties": {
+          "farFutureGuardEnabled": {
+            "type": "boolean"
+          },
+          "softTerminalLeadHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 720
+          },
+          "bulkFlipGuardEnabled": {
+            "type": "boolean"
+          },
+          "bulkFlipThreshold": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 500
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "GameAlertSettingsUpdate": {
+        "type": "object",
+        "description": "Strict partial update for game-alert fan-out guard settings. At least one field must be provided; unknown keys are rejected.",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "farFutureGuardEnabled": {
+            "type": "boolean"
+          },
+          "softTerminalLeadHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 720
+          },
+          "bulkFlipGuardEnabled": {
+            "type": "boolean"
+          },
+          "bulkFlipThreshold": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 500
           }
         }
       },
@@ -32436,7 +33819,8 @@
           "completed",
           "completedAt",
           "reward",
-          "redeemable"
+          "redeemable",
+          "members"
         ],
         "properties": {
           "setId": {
@@ -32524,6 +33908,52 @@
                 "cost": {
                   "type": "integer",
                   "minimum": 1
+                }
+              }
+            }
+          },
+          "members": {
+            "type": "array",
+            "description": "Every card in the set, owned or missing, with art, ordered COMMON -> RARE -> EPIC -> LEGENDARY -> MYTHIC, then name (localeCompare), then collectibleId (code-unit). owned and quantity follow the active-wallet holdings scope (selected walletAddress or primary wallet, plus unassigned walletAddress: null legacy rows until api#939) and include locked copies.",
+            "items": {
+              "type": "object",
+              "required": [
+                "collectibleId",
+                "name",
+                "image",
+                "rarity",
+                "owned",
+                "quantity"
+              ],
+              "properties": {
+                "collectibleId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "rarity": {
+                  "type": "string",
+                  "enum": [
+                    "COMMON",
+                    "RARE",
+                    "EPIC",
+                    "LEGENDARY",
+                    "MYTHIC"
+                  ]
+                },
+                "owned": {
+                  "type": "boolean"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 0
                 }
               }
             }
@@ -35569,6 +36999,364 @@
           "teamId",
           "surface",
           "updatedAt"
+        ]
+      },
+      "SearchSuccess": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/SearchResponse"
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "SearchResponse": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Trimmed q that was searched."
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "True when a group missed its time budget and came back empty. False when every requested group finished."
+          },
+          "top": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "description": "Up to 3 hits with score at least 0.75, at most one per group, highest score first."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchGroup"
+            },
+            "description": "Requested groups in canonical order (fans, teams, players, listings, posts, news). The players group is omitted when the fan follows no catalog sport."
+          }
+        },
+        "required": [
+          "query",
+          "partial",
+          "top",
+          "groups"
+        ]
+      },
+      "SearchHit": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fans",
+              "teams",
+              "players",
+              "listings",
+              "posts",
+              "news"
+            ],
+            "description": "Group this hit belongs to."
+          },
+          "id": {
+            "type": "string",
+            "description": "Domain id (fan, team, player, listing, product, post, or article)."
+          },
+          "title": {
+            "type": "string",
+            "description": "Primary label."
+          },
+          "subtitle": {
+            "type": "string",
+            "description": "Secondary label. Omitted when empty."
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Image URL, or null when the row has none. Always present."
+          },
+          "href": {
+            "type": "string",
+            "description": "App path. fans: /profile/<handle>. teams: /leaderboard/<teamSlug>. players: /players/<id> (no native player screen is mounted yet). listings: /market/listing/<id>, or /market/search?q=<name> for a catalogue product (no product item route). posts: /locker-room/post/<id>. news: /locker-room/news/<id>."
+          },
+          "score": {
+            "type": "number",
+            "description": "Relevance in [0, 1]: 0.8 × text match + 0.2 × popularity, plus 0.05 when the fan follows the team or the post's author. Exact handle or name ranks ahead of a prefix, which ranks ahead of a fuzzy match."
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "imageUrl",
+          "href",
+          "score"
+        ]
+      },
+      "SearchGroup": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fans",
+              "teams",
+              "players",
+              "listings",
+              "posts",
+              "news"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "description": "Hits for this group, capped at limit. Empty when nothing matched."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Match count when the domain function already counted. Marketplace total is exact on the last page and a lower bound while more rows exist. Omitted for players, and for posts and news (neither is counted)."
+          },
+          "seeAll": {
+            "$ref": "#/components/schemas/SearchSeeAll"
+          }
+        },
+        "required": [
+          "kind",
+          "items",
+          "seeAll"
+        ]
+      },
+      "SearchSeeAll": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Existing per-domain endpoint. Unified search does not replace it."
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Query params for that endpoint. Always includes q. Players also include sport when the fan follows exactly one sport."
+          }
+        },
+        "required": [
+          "path",
+          "params"
+        ]
+      },
+      "SearchError": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "error",
+          "code"
+        ]
+      },
+      "AccountSwitcherConfigSuccess": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "enabled"
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "AppSettingError": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "error"
+        ]
+      },
+      "AppSettingViewSuccess": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": [
+                  "accountSwitcherEnabled"
+                ]
+              },
+              "value": {
+                "type": "boolean"
+              },
+              "audit": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "settingKey": {
+                      "type": "string",
+                      "enum": [
+                        "accountSwitcherEnabled"
+                      ]
+                    },
+                    "oldValue": {
+                      "type": "boolean"
+                    },
+                    "newValue": {
+                      "type": "boolean"
+                    },
+                    "actorUserId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "actorLabel": {
+                      "type": "string"
+                    },
+                    "actorName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "settingKey",
+                    "oldValue",
+                    "newValue",
+                    "actorUserId",
+                    "actorLabel",
+                    "actorName",
+                    "reason",
+                    "createdAt"
+                  ]
+                },
+                "maxItems": 20
+              }
+            },
+            "required": [
+              "key",
+              "value",
+              "audit"
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "AppSettingPatchSuccess": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": [
+                  "accountSwitcherEnabled"
+                ]
+              },
+              "value": {
+                "type": "boolean"
+              },
+              "changed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "key",
+              "value",
+              "changed"
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "data"
         ]
       }
     }
