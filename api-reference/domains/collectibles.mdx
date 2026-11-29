@@ -18,9 +18,9 @@ Collectibles APIs include pack browsing, purchase lifecycle, opening packs, user
 
 ## Collectible sets
 
-`GET /api/collectible-sets` is authenticated. It returns sets the fan follows or favorites, sets where they own a member, and completed sets. Each set includes `owned`, `total`, sorted `missingCollectibleIds`, `completed`, `redeemable`, published `tradeInRates` and `redeemCosts`, and `members`.
+`GET /api/collectible-sets` is authenticated. It returns sets the fan follows or favorites, sets where they own a member, and completed sets. Each set includes `owned`, `total`, sorted `missingCollectibleIds`, `completed`, `redeemable`, and `members`. The response returns the shared `pointsBalance`, `tradeInRates`, and `redeemCosts` alongside `sets`, not inside each set.
 
-Each member carries the card name, art, rarity, `owned`, and `quantity`, ordered Common through Mythic and then by name. Holdings are scoped to the active wallet (`?walletAddress=` when supplied and linked to the fan, otherwise the primary wallet) plus unassigned legacy rows, and locked copies count as owned. `pointsBalance` is a set-point balance, not D-Sports Cash. A fan who already owns the full set receives the fan-level cosmetic badge once on this read.
+Each member carries the card name, art, rarity, `owned`, and `quantity`, ordered Common through Mythic and then by name. When `?walletAddress=` is supplied it must be linked to the fan or the route returns `403 WALLET_NOT_LINKED`; when it is omitted or blank, holdings use the primary wallet. They also include unassigned legacy rows, and locked copies count as owned. `pointsBalance` is a set-point balance, not D-Sports Cash. A fan who already owns the full set receives the fan-level cosmetic badge once on this read.
 
 `POST /api/collectible-sets/{setId}/trade-in` burns only duplicate copies for set points. It never burns the last copy, a listed or offered copy, or a minted/minting copy. `POST /api/collectible-sets/{setId}/redeem` spends set points on one missing Common or Rare member and adds it to the fan's primary wallet and default binder when one exists. Both mutations are idempotent by `idempotencyKey`; reusing a key with different inputs returns `409 IDEMPOTENCY_KEY_CONFLICT`.
 
