@@ -20,7 +20,7 @@ Shop and wallet pack reveals call `lib/store-review.ts` after a Rare, Epic, Lege
 
 ## Binder and market
 
-- The start tab is **Binders**. Its route is now `app/(tabs)/(wallet)/wallet.tsx` inside the Wallet tab stack, still routed as `wallet` because widgets, Siri intents, reminders, and deep links address that route name; only the label, icon, and screen changed. Wallet management moved to `/wallet-details` in the same stack.
+- The start tab is **Binders**. Its route file moved to `app/(tabs)/(wallet)/wallet.tsx` inside the Wallet tab stack, but it keeps the stable `wallet` route name because widgets, Siri intents, reminders, and deep links address that name. Wallet management moved to `/wallet-details` in the same stack.
 - The tab has **Binders**, **Packs**, and **Sets** segments. Links can target a segment with `/(tabs)/wallet?segment=binders|packs|sets`. Binders keep the inventory and transfer surface on `/api/binders*`; packs open in the shared pack-opening modal; sets read `/api/collectible-sets`.
 - Binder detail, collection-set, shared-binder, and wallet-details screens live in the Wallet tab stack under `app/(tabs)/(wallet)/`; root `app/binder` only redirects `/binder` to the Binders tab. URLs are unchanged.
 - Cold binder and wallet-details links use the Wallet stack anchor, so the Binders root is underneath and back/swipe-back returns there; on iOS the tab bar remains visible. Wallet entries from other tabs reuse the mounted Wallet tab after resetting an open binder to its root, while entries already inside Wallet push normally.
