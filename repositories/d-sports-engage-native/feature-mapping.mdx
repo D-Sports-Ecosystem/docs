@@ -38,6 +38,13 @@ On Android with NFC, **Share** opens the tap-to-share modal. **Share link instea
 
 When you open an active `/binder/shared/<token>` link while signed in, you see a read-only card grid with no edit, move, or transfer controls. You don't need the owner's PIN. If you get a `404`, the link no longer works. You can retry after other request errors. See the [Binder share contract](/repositories/d-sports-engage-native/integration-contracts#binder-share-contract).
 
+## Profile and Settings navigation
+
+- The Profile tab has its own nested stack at `app/(tabs)/(profile)`: the Profile root plus all 30 Settings routes. Profile and settings URLs are unchanged.
+- Cold Settings links use the Profile stack anchor, so the Profile root is underneath and back/swipe-back returns there; on iOS the tab bar remains visible. Leaving Profile on a Settings screen and returning preserves that screen; tapping Profile pops the stack to its root.
+- Opening Settings from HQ, the notification centre, Locker Room, wallet details, What's New, or warm notification taps reuses the mounted Profile tab after resetting Profile to its root, while navigation already inside Profile pushes normally.
+- Signed-out cold links to the five previously implicit Settings routes (`/settings/accessibility`, `/settings/app-icon`, `/settings/language-region`, `/settings/packs`, and `/settings/wallet`) or another fan's `/profile/[handle]` hit the in-app auth gate. `/profile/[handle]` itself remains on the root stack inside that guard.
+
 ## Account switching
 
 The multi-account switcher is server-gated. Native treats anything other than `accountSwitcherEnabled === true` in `GET /api/mobile/version` as off; the Settings row and Profile long-press entry disappear, and a direct `/accounts/add` navigation closes. The web dashboard reads the same rollout boolean from `GET /api/config/account-switcher`.
@@ -46,7 +53,7 @@ When enabled, open the sheet from **Settings → Switch account** or by long-pre
 
 Switching resets account-scoped state while the outgoing token is still valid, cancels in-flight account reads, activates the target Clerk session, lands on Profile, and waits for the new account to hydrate. A failed activation rolls back to the outgoing session where possible. Checkout and pack opening lock switching and adding: the entry stays visible or disabled with the reason, and the action is refused until the flow finishes. Sign-out and account switching also clear account-scoped search indexes, Handoff activity, widget credentials/snapshots/jobs, settings caches, and push identity state; server authorization remains authoritative.
 
-Switching pops registered tab stacks before landing on Profile. Shop and Wallet are currently registered, so account switching returns an open Market member screen to the Shop root or an open binder screen to the Binders root before replacing Profile.
+Switching pops registered tab stacks before landing on Profile. Shop, Wallet, and Profile are currently registered, so account switching returns an open Market member screen to the Shop root, an open binder screen to the Binders root, or an open Settings screen to the Profile root before replacing Profile. A switch started from Settings lands on the Profile root with no Settings screen behind it.
 
 **Add account** closes the sheet before opening `/accounts/add`. iOS 26 presents it as a form sheet; older iOS, Android, and web use a modal. The cap, lock, or unloaded session list blocks the form.
 
