@@ -44,7 +44,7 @@ When enabled, open the sheet from **Settings → Switch account** or by long-pre
 
 Switching resets account-scoped state while the outgoing token is still valid, cancels in-flight account reads, activates the target Clerk session, lands on Profile, and waits for the new account to hydrate. A failed activation rolls back to the outgoing session where possible. Checkout and pack opening lock switching and adding: the entry stays visible or disabled with the reason, and the action is refused until the flow finishes. Sign-out and account switching also clear account-scoped search indexes, Handoff activity, widget credentials/snapshots/jobs, settings caches, and push identity state; server authorization remains authoritative.
 
-Switching pops registered tab stacks before landing on Profile. Shop is currently registered, so an open Market member screen is popped to the Shop root before the Profile replacement.
+Switching pops registered tab stacks before landing on Profile. Shop is currently registered, so account switching returns an open Market member screen to the Shop root before replacing Profile.
 
 **Add account** closes the sheet before opening `/accounts/add`. iOS 26 presents it as a form sheet; older iOS, Android, and web use a modal. The cap, lock, or unloaded session list blocks the form.
 
