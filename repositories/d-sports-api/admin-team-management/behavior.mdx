@@ -27,6 +27,12 @@ Behavior expectations:
 - Upsert member roles under allowed role envelopes
 - Remove members with ownership safety constraints
 
+## App settings and game-alert guardrails
+
+Superadmin-only `/api/admin/app-settings` manages the account-switcher server switch. Reads include the newest 20 audit rows; writes update the switch and audit row atomically, skip no-op writes, and expire the mobile-version cache only on real changes. Public web clients read `data.enabled` through `/api/config/account-switcher`; native reads `data.accountSwitcherEnabled` through `/api/mobile/version`. The field names differ, so clients must not share one parser field.
+
+`/api/admin/game-alerts` is limited to platform admins and superadmins. It reads or strictly updates the singleton fan-out guard settings and audits every read/write. Unknown keys, empty updates, moderators, and club managers are rejected.
+
 ## Player availability
 
 `PUT /api/admin/players/{playerId}/availability` is platform-admin only. It records manual availability or injury status. Hockey providers do not supply this. Sending a null status clears the player back to available. Do not document provider internals or admin tooling beyond this contract.

@@ -7,7 +7,7 @@ description: "Architecture overview for d-sports-engage-native application layer
 
 The native app is structured around Expo Router screens, feature-oriented components, shared hooks, and API modules. Screen files are JSX-only shells. State, effects, and handlers live in dedicated hooks.
 
-- Routing: `app/*` with grouped routes for `(tabs)`, `(auth)`, `(onboarding)`, `(admin)`, plus `app/binder`, `app/market`, `app/quests`, `app/settings`, and the engine route `app/(tabs)/locker-room/games/[gameKey]`.
+- Routing: `app/*` with grouped routes for `(tabs)`, `(auth)`, `(onboarding)`, `(admin)`, plus `app/binder`, `app/market`, `app/quests`, `app/settings`, and the engine route `app/(tabs)/locker-room/games/[gameKey]`. The start tab route remains `app/(tabs)/wallet.tsx` for existing deep links and widget/intent targets, but it renders the Binders tab (`features/binders-tab`); wallet management lives on `/wallet-details`.
 - Feature logic: extracted hooks such as `use-wallet-screen.ts` and `use-shop-screen.ts`.
 - Shared contexts: user, collectibles, accessibility, and UI visibility/state controls.
 - Styles: dedicated `*.styles.ts` files. Do not put `StyleSheet.create` inside screen files.

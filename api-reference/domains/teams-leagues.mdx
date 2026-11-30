@@ -23,8 +23,9 @@ Teams/leagues APIs provide team metadata, league metadata, sports catalog, join 
 - `GET /api/teams/{id}/head-to-head?opponentId=` — public series vs an opponent (`record` plus the five most recent decided meetings). `opponentId` is required. Missing or equal to `{id}` returns `400`.
 - `GET /api/teams/{id}/achievements` — public team badges
 - `GET /api/user/teams` — `{ joinedTeamIds, followedTeamIds }`
+- `GET /api/v1/players/{id}` — signed-in player detail for the native detail screen. `season` is an optional start year (2000–2100) and defaults to the current hockey season. Inactive players return `200` with `isActive: false`; unknown ids return `404`. The payload omits vendor ids, roster columns, and tier fields. It is limited to 60 requests per minute per fan, a limiter outage fails closed with `503`, and an invalid season returns `400` without consuming the limiter.
 
-Search, join, roster, head-to-head, `GET /api/teams/{id}`, starred teams, and `GET /api/user/teams` are in the generated OpenAPI.
+Search, join, roster, head-to-head, player detail, `GET /api/teams/{id}`, starred teams, and `GET /api/user/teams` are in the generated OpenAPI.
 
 ## Sports catalog
 

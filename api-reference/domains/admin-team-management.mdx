@@ -22,8 +22,16 @@ This guide documents approved admin/team-management routes with behavior-level d
 - `/api/admin/teams/sync`
 - `/api/admin/users/{userId}/rep` (D-Sports Direct grant; `isAdmin` only)
 - `/api/admin/players/{playerId}/availability` (platform admin; manual availability/injury. Null status clears back to available)
+- `GET/PATCH /api/admin/app-settings` (superadmin): account-switcher rollout switch and audit trail. Documented at the contract level only.
+- `GET/PUT /api/admin/game-alerts` (platform admin or superadmin): game-alert fan-out guard settings with audit logging. Documented at the contract level only.
 - `POST /api/admin/submissions` (team manager): render a card front for an existing collectible. Send `teamId`, `cardFrontCollectibleId` (id or team slug), `title`, and `idempotencyKey`, and omit `templateKey` and `templateVersion`; the API picks a v1 `card-front-*` template from the collectible's rarity. `sourceHasTransparency: true` (transparent player PNG) also allows the Mythic Rays template. The submissions contract is in `openapi/submissions.v1.json` in d-sports-api, with selected submission operations also included in this reference.
 - Additional team-manager surfaces exist under `/api/admin/*` (entities, mint lock, pins, analytics period). Document RBAC only; redact ops internals.
+
+## App settings and game-alert guards
+
+`GET /api/admin/app-settings?key=accountSwitcherEnabled` is superadmin-only. It returns the current boolean and the newest 20 audit rows with private, no-store responses. `PATCH /api/admin/app-settings` accepts `{ key: "accountSwitcherEnabled", value: boolean, reason?: string }`; the setting update and its audit row commit in one transaction. Repeating the current value writes no audit row and does not expire the cache; a real change expires the mobile-version cache immediately.
+
+`GET /api/admin/game-alerts` returns the singleton game-alert fan-out guard record or built-in defaults when unseeded. `PUT /api/admin/game-alerts` accepts a strict partial update, rejects unknown keys and empty updates with `400 VALIDATION_ERROR`, persists the singleton row, and writes an audit entry containing previous, next, and changed keys. Both routes require platform admin or superadmin (`isPlatformAdmin`), forbid moderators and club managers, emit audit log entries, and use private, no-store responses.
 
 ## Submission workflow
 

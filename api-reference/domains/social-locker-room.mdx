@@ -21,6 +21,13 @@ Social APIs power locker room activity and user-to-user interactions.
 - Contact match: `POST /api/v1/users/contacts/match` (hashed values only)
 - Safety: `/api/user/mutes`, `/api/user/blocks`
 - Reports: `POST /api/moderation/reports`
+- Unified search: `GET /api/v1/search`
+
+## Unified search
+
+`GET /api/v1/search` is signed in and searches fans, teams, players, marketplace listings, Locker Room posts, and news in one call. `q` is required after trimming (1–64 characters); a one-character query is prefix-only. `groups` is an optional CSV of `fans,teams,players,listings,posts,news`, and `limit` is 1–10 per group (default 5).
+
+The response contains `query`, `partial`, `top`, and `groups`. `partial` means a group missed its time budget and came back empty. `top` holds at most three hits scoring at least `0.75`, at most one per group. Scores blend text match and popularity, with a small boost when the fan follows the team or post author. Posts and news use the feed visibility rules and do not include totals. Teams are limited to clubs that already have a partner or global leaderboard; the search never creates a board. The players group is omitted when the fan follows no catalog sport. Each group's `seeAll` points at the existing per-domain endpoint. Responses are private, no-store, and limited to 60 requests per minute per fan; a limiter outage fails closed with `503`.
 
 ## Per-post contract
 
