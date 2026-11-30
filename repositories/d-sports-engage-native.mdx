@@ -31,9 +31,9 @@ icon: "smartphone"
 
 ## Features
 
-- **Binders** — The start tab (`app/(tabs)/wallet.tsx`, still routed as `wallet`) combines binders, packs, and collectible sets; wallet management lives on `/wallet-details`
+- **Binders** — The start tab (`app/(tabs)/(wallet)/wallet.tsx`, still routed as `wallet`) combines binders, packs, and collectible sets; wallet management lives on `/wallet-details` in the same tab stack
 - **Shop** — Collectibles, cart, coin bundles, RevenueCat IAP + Thirdweb crypto checkout
-- **Digital binder** — Card inventory, transfer flows, set progress, pack opening, and shared read-only binder links (`app/binder` detail routes plus the Binders tab)
+- **Digital binder** — Card inventory, transfer flows, set progress, pack opening, and shared read-only binder links (`app/(tabs)/(wallet)/binder` detail routes plus the Binders tab)
 - **Market** — Pack store, trading, and member listing screens live inside the Shop tab stack (`app/(tabs)/(shop)/market`); public search stays on the root stack
 - **Leaderboard** — Multi-board rankings powered by the quest/points system
 - **Locker room** — Social feed, posts, comments with `@handle` mentions, likes, stars, sport-driven lineups, live/game surfaces
@@ -57,7 +57,7 @@ icon: "smartphone"
 - Secrets are injected with **Infisical**. `bun start` wraps Metro in `infisical run --env=dev`.
 - Mobile OAuth can land a 128-char hex token in the URL **fragment** (`#token=`). Native stashes it in memory and redeems it at `POST /api/mobile/exchange` for a Clerk ticket, then `signIn.create({ strategy: 'ticket' })`.
 - Custodial wallets no longer sign on-device. Sends call `POST /api/wallets/{address}/sign-transaction` after a PIN gate.
-- The Shop tab now owns member Market screens in `app/(tabs)/(shop)`; root `app/market` only redirects `/market` to Shop and keeps public `/market/search`. `app/binder`, `app/quests`, and the full `app/(admin)` ops hub remain separate route areas.
+- The Shop tab now owns member Market screens in `app/(tabs)/(shop)`; root `app/market` only redirects `/market` to Shop and keeps public `/market/search`. The Wallet tab owns binder detail, sets, shared-binder, and wallet-details screens in `app/(tabs)/(wallet)`; root `app/binder` only redirects `/binder` to the Binders tab, and binder and wallet URLs are unchanged. `app/quests` and the full `app/(admin)` ops hub remain separate route areas.
 - Android App Links now cover `api.d-sports.org` mobile callbacks.
 - Official Android sideload APKs live in the public [`engage-android`](https://github.com/D-Sports-Ecosystem/engage-android) repo.
 

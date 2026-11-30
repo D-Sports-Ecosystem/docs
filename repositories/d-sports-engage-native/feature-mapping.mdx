@@ -20,8 +20,10 @@ Shop and wallet pack reveals call `lib/store-review.ts` after a Rare, Epic, Lege
 
 ## Binder and market
 
-- The start tab is **Binders**. Its route is still `app/(tabs)/wallet.tsx` because widgets, Siri intents, reminders, and deep links address that route name; only the label, icon, and screen changed. Wallet management moved to `/wallet-details`.
+- The start tab is **Binders**. Its route is now `app/(tabs)/(wallet)/wallet.tsx` inside the Wallet tab stack, still routed as `wallet` because widgets, Siri intents, reminders, and deep links address that route name; only the label, icon, and screen changed. Wallet management moved to `/wallet-details` in the same stack.
 - The tab has **Binders**, **Packs**, and **Sets** segments. Links can target a segment with `/(tabs)/wallet?segment=binders|packs|sets`. Binders keep the inventory and transfer surface on `/api/binders*`; packs open in the shared pack-opening modal; sets read `/api/collectible-sets`.
+- Binder detail, collection-set, shared-binder, and wallet-details screens live in the Wallet tab stack under `app/(tabs)/(wallet)/`; root `app/binder` only redirects `/binder` to the Binders tab. URLs are unchanged.
+- Cold binder and wallet-details links use the Wallet stack anchor, so the Binders root is underneath and back/swipe-back returns there; on iOS the tab bar remains visible. Wallet entries from other tabs reuse the mounted Wallet tab after resetting an open binder to its root, while entries already inside Wallet push normally.
 - The Sets segment uses the set member list from the API. Cards carry name, art, rarity, ownership, and quantity, sorted Common through Mythic, and progress is scoped to the active wallet.
 - Binder PIN is not the wallet PIN. Native must store the short-lived verify-pin token and send `x-binder-pin-token` on owner Binder reads by ID.
 - You browse pack listings on `/market/packs` and trading on `/market/trading`. Those member Market screens live in the Shop tab stack under `app/(tabs)/(shop)/market/`, while `/market` redirects to Shop and public `/market/search` stays on the root stack. URLs are unchanged. Listings go through `/api/v1/marketplace/*` (in generated OpenAPI). `listings/mine` still works; `me/listings` is the live path.
@@ -44,7 +46,7 @@ When enabled, open the sheet from **Settings → Switch account** or by long-pre
 
 Switching resets account-scoped state while the outgoing token is still valid, cancels in-flight account reads, activates the target Clerk session, lands on Profile, and waits for the new account to hydrate. A failed activation rolls back to the outgoing session where possible. Checkout and pack opening lock switching and adding: the entry stays visible or disabled with the reason, and the action is refused until the flow finishes. Sign-out and account switching also clear account-scoped search indexes, Handoff activity, widget credentials/snapshots/jobs, settings caches, and push identity state; server authorization remains authoritative.
 
-Switching pops registered tab stacks before landing on Profile. Shop is currently registered, so account switching returns an open Market member screen to the Shop root before replacing Profile.
+Switching pops registered tab stacks before landing on Profile. Shop and Wallet are currently registered, so account switching returns an open Market member screen to the Shop root or an open binder screen to the Binders root before replacing Profile.
 
 **Add account** closes the sheet before opening `/accounts/add`. iOS 26 presents it as a form sheet; older iOS, Android, and web use a modal. The cap, lock, or unloaded session list blocks the form.
 
