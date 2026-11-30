@@ -24,7 +24,8 @@ Shop and wallet pack reveals call `lib/store-review.ts` after a Rare, Epic, Lege
 - The tab has **Binders**, **Packs**, and **Sets** segments. Links can target a segment with `/(tabs)/wallet?segment=binders|packs|sets`. Binders keep the inventory and transfer surface on `/api/binders*`; packs open in the shared pack-opening modal; sets read `/api/collectible-sets`.
 - The Sets segment uses the set member list from the API. Cards carry name, art, rarity, ownership, and quantity, sorted Common through Mythic, and progress is scoped to the active wallet.
 - Binder PIN is not the wallet PIN. Native must store the short-lived verify-pin token and send `x-binder-pin-token` on owner Binder reads by ID.
-- You browse pack listings on `market/packs` and trading on `market/trading` so one tab does not lose the other. Listings go through `/api/v1/marketplace/*` (in generated OpenAPI). `listings/mine` still works; `me/listings` is the live path.
+- You browse pack listings on `/market/packs` and trading on `/market/trading`. Those member Market screens live in the Shop tab stack under `app/(tabs)/(shop)/market/`, while `/market` redirects to Shop and public `/market/search` stays on the root stack. URLs are unchanged. Listings go through `/api/v1/marketplace/*` (in generated OpenAPI). `listings/mine` still works; `me/listings` is the live path.
+- Cold member Market links use the Shop stack anchor, so the Shop root is underneath and back/swipe-back returns there; on iOS the tab bar remains visible. Opening a member Market screen from Market Search or a binder dismisses onto the existing Shop tab instead of stacking a second tab navigator. Sell, Trade, and Auction in the profile showcase reset Shop to its root before opening create-listing.
 - Card history uses public `GET /api/v1/cards/{id}/provenance`; context-free card links use `GET /api/v1/collectibles/{id}`.
 
 ### Read-only Binder sharing
@@ -42,6 +43,8 @@ The multi-account switcher is server-gated. Native treats anything other than `a
 When enabled, open the sheet from **Settings → Switch account** or by long-pressing **Profile** (the Profile tab on web/Android-native tab bar, with an iOS header fallback). It lists Clerk sessions on this device, active first and then most recently used. A device keeps at most five sessions; when a new session exceeds the cap, the least recently used inactive session is signed out and the active session is kept. Rows can sign out one session after confirmation, and the footer can sign out every session.
 
 Switching resets account-scoped state while the outgoing token is still valid, cancels in-flight account reads, activates the target Clerk session, lands on Profile, and waits for the new account to hydrate. A failed activation rolls back to the outgoing session where possible. Checkout and pack opening lock switching and adding: the entry stays visible or disabled with the reason, and the action is refused until the flow finishes. Sign-out and account switching also clear account-scoped search indexes, Handoff activity, widget credentials/snapshots/jobs, settings caches, and push identity state; server authorization remains authoritative.
+
+Switching pops registered tab stacks before landing on Profile. Shop is currently registered, so an open Market member screen is popped to the Shop root before the Profile replacement.
 
 **Add account** closes the sheet before opening `/accounts/add`. iOS 26 presents it as a form sheet; older iOS, Android, and web use a modal. The cap, lock, or unloaded session list blocks the form.
 
