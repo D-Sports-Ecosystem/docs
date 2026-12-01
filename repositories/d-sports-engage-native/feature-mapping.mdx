@@ -41,7 +41,7 @@ When you open an active `/binder/shared/<token>` link while signed in, you see a
 ## Profile and Settings navigation
 
 - The Profile tab has its own nested stack at `app/(tabs)/(profile)`: the Profile root plus all 30 Settings routes. Profile and settings URLs are unchanged.
-- Cold Settings links use the Profile stack anchor, so the Profile root is underneath and back/swipe-back returns there; on iOS the tab bar remains visible. Leaving Profile on a Settings screen and returning preserves that screen; tapping Profile pops the stack to its root.
+- Cold Settings links use the Profile stack anchor, so the Profile root is underneath and back/swipe-back returns there; on iOS the tab bar remains visible. Leaving Profile on a Settings screen and returning preserves that screen. On Android and web, selecting Profile from another tab resumes the existing stack instead of pushing a second root; iOS tab behavior is unchanged.
 - Opening Settings from HQ, the notification centre, Locker Room, wallet details, What's New, or warm notification taps reuses the mounted Profile tab after resetting Profile to its root, while navigation already inside Profile pushes normally.
 - Signed-out cold links to the five previously implicit Settings routes (`/settings/accessibility`, `/settings/app-icon`, `/settings/language-region`, `/settings/packs`, and `/settings/wallet`) or another fan's `/profile/[handle]` hit the in-app auth gate. `/profile/[handle]` itself remains on the root stack inside that guard.
 
@@ -351,7 +351,9 @@ See [Android configuration](/repositories/d-sports-engage-native/architecture#an
 
 ### Material 3 navigation
 
-The Android tab bar is now a floating Compose capsule with native ripples, selected-tab semantics, scaled labels, and API 31+ live backdrop blur. Its five entries still open the existing wallet, shop, Locker Room, leaderboard, and profile tab routes through normal auth/onboarding gates. The wallet badge shows sealed owned packs, capped at **99+**. Hide/show follows the shared navigation visibility with an Expressive spring, or snaps with Reduce Motion. The host supports wallpaper-derived colors on capable devices and follows the app's dark/light choice, but the capsule keeps explicit gold/neutral styling. This does not migrate every screen: new loading, sheet, and snackbar wrappers are not called by product screens.
+The Android tab bar is now a floating Compose capsule with native ripples, selected-tab semantics, scaled labels, and API 31+ live backdrop blur. Its five entries still open the existing wallet, shop, Locker Room, leaderboard, and profile tab routes through normal auth/onboarding gates. The wallet badge shows sealed owned packs, capped at **99+**. Scroll hide/show on tab roots follows the shared navigation visibility with an Expressive spring, or snaps with Reduce Motion. The host supports wallpaper-derived colors on capable devices and follows the app's dark/light choice, but the capsule keeps explicit gold/neutral styling. This does not migrate every screen: new loading, sheet, and snackbar wrappers are not called by product screens.
+
+On Android and web, the capsule/pill hides on moved tab screens: `/market/*` except `/market/search`, `/binder/*`, `/wallet-details`, `/settings`, and `/settings/*`. It stays hidden until the pop back to the owning tab root finishes, appears immediately on web, under Reduce Motion, or after a tab switch, and has a 700 ms fallback for a lost transition event. The hidden bar is removed from touch and accessibility trees, and the web pill is removed from keyboard tab order. Active-tab ownership uses whole path segments, so `/settings/wallet` lights Profile rather than Binders. Tapping another tab resumes that tab's existing nested stack instead of pushing a second root; reselecting the current tab remains a no-op.
 
 ### Quick Settings tiles
 

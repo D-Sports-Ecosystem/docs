@@ -58,6 +58,7 @@ icon: "smartphone"
 - Mobile OAuth can land a 128-char hex token in the URL **fragment** (`#token=`). Native stashes it in memory and redeems it at `POST /api/mobile/exchange` for a Clerk ticket, then `signIn.create({ strategy: 'ticket' })`.
 - Custodial wallets no longer sign on-device. Sends call `POST /api/wallets/{address}/sign-transaction` after a PIN gate.
 - The Shop tab now owns member Market screens in `app/(tabs)/(shop)`; root `app/market` only redirects `/market` to Shop and keeps public `/market/search`. The Wallet tab owns binder detail, sets, shared-binder, and wallet-details screens in `app/(tabs)/(wallet)`; root `app/binder` only redirects `/binder` to the Binders tab. The Profile tab owns the Profile root and all 30 Settings routes in `app/(tabs)/(profile)`. Market, binder, wallet, profile, and settings URLs are unchanged. `app/quests` and the full `app/(admin)` ops hub remain separate route areas.
+- On Android and web, moved tab screens hide the capsule/pill until the owning tab root reappears; active-tab ownership uses whole path segments, and tapping another tab resumes its nested stack. iOS tab behavior is unchanged.
 - Android App Links now cover `api.d-sports.org` mobile callbacks.
 - Official Android sideload APKs live in the public [`engage-android`](https://github.com/D-Sports-Ecosystem/engage-android) repo.
 
