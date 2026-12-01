@@ -20,11 +20,14 @@ Shop and wallet pack reveals call `lib/store-review.ts` after a Rare, Epic, Lege
 
 ## Binder and market
 
-- The start tab is **Binders**. Its route is still `app/(tabs)/wallet.tsx` because widgets, Siri intents, reminders, and deep links address that route name; only the label, icon, and screen changed. Wallet management moved to `/wallet-details`.
+- The start tab is **Binders**. Its route file moved to `app/(tabs)/(wallet)/wallet.tsx` inside the Wallet tab stack, but it keeps the stable `wallet` route name because widgets, Siri intents, reminders, and deep links address that name. Wallet management moved to `/wallet-details` in the same stack.
 - The tab has **Binders**, **Packs**, and **Sets** segments. Links can target a segment with `/(tabs)/wallet?segment=binders|packs|sets`. Binders keep the inventory and transfer surface on `/api/binders*`; packs open in the shared pack-opening modal; sets read `/api/collectible-sets`.
+- Binder detail, collection-set, shared-binder, and wallet-details screens live in the Wallet tab stack under `app/(tabs)/(wallet)/`; root `app/binder` only redirects `/binder` to the Binders tab. URLs are unchanged.
+- Cold binder and wallet-details links use the Wallet stack anchor, so the Binders root is underneath and back/swipe-back returns there; on iOS the tab bar remains visible. Wallet entries from other tabs reuse the mounted Wallet tab after resetting an open binder to its root, while entries already inside Wallet push normally.
 - The Sets segment uses the set member list from the API. Cards carry name, art, rarity, ownership, and quantity, sorted Common through Mythic, and progress is scoped to the active wallet.
 - Binder PIN is not the wallet PIN. Native must store the short-lived verify-pin token and send `x-binder-pin-token` on owner Binder reads by ID.
-- You browse pack listings on `market/packs` and trading on `market/trading` so one tab does not lose the other. Listings go through `/api/v1/marketplace/*` (in generated OpenAPI). `listings/mine` still works; `me/listings` is the live path.
+- You browse pack listings on `/market/packs` and trading on `/market/trading`. Those member Market screens live in the Shop tab stack under `app/(tabs)/(shop)/market/`, while `/market` redirects to Shop and public `/market/search` stays on the root stack. URLs are unchanged. Listings go through `/api/v1/marketplace/*` (in generated OpenAPI). `listings/mine` still works; `me/listings` is the live path.
+- Cold member Market links use the Shop stack anchor, so the Shop root is underneath and back/swipe-back returns there; on iOS the tab bar remains visible. Opening a member Market screen from Market Search or a binder dismisses onto the existing Shop tab instead of stacking a second tab navigator. **Sell**, **Trade**, and **Auction** in the profile showcase reset Shop to its root before opening `create-listing`.
 - Card history uses public `GET /api/v1/cards/{id}/provenance`; context-free card links use `GET /api/v1/collectibles/{id}`.
 
 ### Read-only Binder sharing
@@ -35,6 +38,14 @@ On Android with NFC, **Share** opens the tap-to-share modal. **Share link instea
 
 When you open an active `/binder/shared/<token>` link while signed in, you see a read-only card grid with no edit, move, or transfer controls. You don't need the owner's PIN. If you get a `404`, the link no longer works. You can retry after other request errors. See the [Binder share contract](/repositories/d-sports-engage-native/integration-contracts#binder-share-contract).
 
+## Profile and Settings navigation
+
+- The Profile tab has its own nested stack at `app/(tabs)/(profile)`: the Profile root plus all 30 Settings routes. Profile and settings URLs are unchanged.
+- Cold Settings links use the Profile stack anchor, so the Profile root is underneath and back/swipe-back returns there; on iOS the tab bar remains visible. Leaving Profile on a Settings screen and returning preserves that screen. On Android and web, selecting Profile from another tab resumes the existing stack instead of pushing a second root; iOS tab behavior is unchanged.
+- Opening Settings from HQ, the notification centre, Locker Room, wallet details, What's New, or warm notification taps reuses the mounted Profile tab after resetting Profile to its root, while navigation already inside Profile pushes normally.
+- On iOS, all Settings and Ops screens share the system navigation bar: large titles collapse on scroll, system back exposes its long-press history menu, and Help Center plus Ops Fans place search in the bar. Android and web keep the drawn Settings shell unchanged.
+- Signed-out cold links to the five previously implicit Settings routes (`/settings/accessibility`, `/settings/app-icon`, `/settings/language-region`, `/settings/packs`, and `/settings/wallet`) or another fan's `/profile/[handle]` hit the in-app auth gate. `/profile/[handle]` itself remains on the root stack inside that guard.
+
 ## Account switching
 
 The multi-account switcher is server-gated. Native treats anything other than `accountSwitcherEnabled === true` in `GET /api/mobile/version` as off; the Settings row and Profile long-press entry disappear, and a direct `/accounts/add` navigation closes. The web dashboard reads the same rollout boolean from `GET /api/config/account-switcher`.
@@ -42,6 +53,8 @@ The multi-account switcher is server-gated. Native treats anything other than `a
 When enabled, open the sheet from **Settings → Switch account** or by long-pressing **Profile** (the Profile tab on web/Android-native tab bar, with an iOS header fallback). It lists Clerk sessions on this device, active first and then most recently used. A device keeps at most five sessions; when a new session exceeds the cap, the least recently used inactive session is signed out and the active session is kept. Rows can sign out one session after confirmation, and the footer can sign out every session.
 
 Switching resets account-scoped state while the outgoing token is still valid, cancels in-flight account reads, activates the target Clerk session, lands on Profile, and waits for the new account to hydrate. A failed activation rolls back to the outgoing session where possible. Checkout and pack opening lock switching and adding: the entry stays visible or disabled with the reason, and the action is refused until the flow finishes. Sign-out and account switching also clear account-scoped search indexes, Handoff activity, widget credentials/snapshots/jobs, settings caches, and push identity state; server authorization remains authoritative.
+
+Switching pops registered tab stacks before landing on Profile. Shop, Wallet, and Profile are currently registered, so account switching returns an open Market member screen to the Shop root, an open binder screen to the Binders root, or an open Settings screen to the Profile root before replacing Profile. A switch started from Settings lands on the Profile root with no Settings screen behind it.
 
 **Add account** closes the sheet before opening `/accounts/add`. iOS 26 presents it as a form sheet; older iOS, Android, and web use a modal. The cap, lock, or unloaded session list blocks the form.
 
@@ -69,6 +82,8 @@ Switching resets account-scoped state while the outgoing token is still valid, c
 - Joining a team (`POST /api/teams/{id}/join`) is leaderboard membership. Following a team is a separate social action. Starring an HQ club (`PUT /api/me/starred-teams/{teamId}`) is a bookmark, capped at 50, and is neither a join nor a follow.
 - Fetch one team with public `GET /api/teams/{id}` (id first, then slug). Archived teams return `404`.
 - Leaderboard displays and team-scoped ranking views align with backend leaderboard contracts.
+- Player detail lives at `/players/[id]` (`engagenative://players/<id>`) on the guarded root stack, outside every tab stack and the moved-tab list. Unified-search player rows and direct player links open it after the in-app gate; signed-out cold links authenticate first.
+- The screen uses signed-in `GET /api/v1/players/{id}` and shows the hero, availability, returned bio fields, season/career stats, and club row. Unknown or blank ids show not-found; rate-limit and network states offer retry. Partner-club rows use an anchored `dismissTo` to the club leaderboard without stacking a second tab navigator, non-partner clubs open Club HQ, and a club without a slug is plain text.
 - Favorite-team interactions influence quest and leaderboard context where backend eligibility requires it.
 
 ## Native media, widgets, and calendar
@@ -339,7 +354,9 @@ See [Android configuration](/repositories/d-sports-engage-native/architecture#an
 
 ### Material 3 navigation
 
-The Android tab bar is now a floating Compose capsule with native ripples, selected-tab semantics, scaled labels, and API 31+ live backdrop blur. Its five entries still open the existing wallet, shop, Locker Room, leaderboard, and profile tab routes through normal auth/onboarding gates. The wallet badge shows sealed owned packs, capped at **99+**. Hide/show follows the shared navigation visibility with an Expressive spring, or snaps with Reduce Motion. The host supports wallpaper-derived colors on capable devices and follows the app's dark/light choice, but the capsule keeps explicit gold/neutral styling. This does not migrate every screen: new loading, sheet, and snackbar wrappers are not called by product screens.
+The Android tab bar is now a floating Compose capsule with native ripples clipped to each 28dp item pill, selected-tab semantics, scaled `labelMedium` labels, and API 31+ live backdrop blur. Its five entries still open the existing wallet, shop, Locker Room, leaderboard, and profile tab routes through normal auth/onboarding gates. The wallet badge shows sealed owned packs, capped at **99+**, and TalkBack reads the shared unopened-packs sentence on the Wallet item while packs are waiting. Scroll hide/show on tab roots follows the shared navigation visibility with an Expressive spring, or snaps with Reduce Motion. The host supports wallpaper-derived colors on capable devices and follows the app's dark/light choice; capsule and web-pill accents follow the theme accent color rather than fixed gold. This does not migrate every screen: new loading, sheet, and snackbar wrappers are not called by product screens.
+
+On Android and web, the capsule/pill hides on moved tab screens: `/market/*` except `/market/search`, `/binder/*`, `/wallet-details`, `/settings`, and `/settings/*`. It stays hidden until the pop back to the owning tab root finishes, appears immediately on web, under Reduce Motion, or when a tab switch lands on a visible tab root, and has a 700 ms fallback for a lost transition event. The hidden bar is removed from touch and accessibility trees, and the web pill is removed from keyboard tab order. Active-tab ownership uses whole path segments, so `/settings/wallet` lights Profile rather than Binders. Tapping another tab resumes that tab's existing nested stack instead of pushing a second root; reselecting the current tab remains a no-op.
 
 ### Quick Settings tiles
 

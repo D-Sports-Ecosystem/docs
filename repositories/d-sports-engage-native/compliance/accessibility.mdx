@@ -90,13 +90,17 @@ Use `getColors(isDark, highContrast)` to get theme-aware colors with optional co
 
 ## Files Modified
 
+### Cross-platform tab-bar accessibility
+- `components/material3/Material3NavigationBar.android.tsx` and `components/navigation/PillTabBar.tsx` — Hidden moved-route tab bars are removed from touch and accessibility trees; the web pill leaves keyboard tab order. The Android capsule's Wallet item announces the shared unopened-packs sentence, and its `labelMedium` labels follow in-app text scale.
+
 ### Phase 1: VoiceOver & Voice Control
 - `app/(tabs)/_layout.tsx` — Tab bar: `accessibilityRole="tab"`, labels, hints, states
 - `app/(tabs)/locker-room.tsx` — Header buttons, tab navigation, notification bell, avatar
 - `app/(tabs)/leaderboard.tsx` — TeamCard, search, filters, modals, league pills
-- `app/(tabs)/shop.tsx` — Cart button, search, rarity filters, collectible cards, featured packs
-- `app/(tabs)/wallet.tsx` — Balance card, address copy, sub-tabs, filter chips, carousel cards, all modals
-- `app/settings/index.tsx` — SettingsRow, back button, logout, version link
+- `app/(tabs)/(shop)/shop.tsx` — Cart button, search, rarity filters, collectible cards, featured packs
+- `app/(tabs)/(wallet)/wallet-details.tsx` — Balance card, address copy, sub-tabs, filter chips, carousel cards, all modals
+- `app/(tabs)/(profile)/settings/index.tsx` — SettingsRow, system back on iOS, shell back on Android and web, logout, version link
+- `app/players/[id].tsx` — Platform top bars, retry button, club link, and stat label/value announcements
 - `components/wallet/TokenRow.tsx` — Row button, favorite toggle
 - `components/wallet/HoldingRow.tsx` — Accessible group with descriptive label
 - `components/shop/CollectibleCard.tsx` — Card button, favorite toggle, add-to-cart
@@ -117,7 +121,7 @@ Use `getColors(isDark, highContrast)` to get theme-aware colors with optional co
 - `components/wallet/HoldingRow.tsx` — ▲/▼ arrows on price changes
 
 ### Phase 6: Info Screens
-- `app/settings/accessibility-info.tsx` — In-app feature support matrix screen
+- `app/(tabs)/(profile)/settings/accessibility-info.tsx` — In-app feature support matrix screen
 - `constants/accessibility-features-data.ts` — Feature data constant
 - `d-sports-site/app/accessibility/page.tsx` — Marketing site page
 - `d-sports-site/components/footer.tsx` — Footer link
