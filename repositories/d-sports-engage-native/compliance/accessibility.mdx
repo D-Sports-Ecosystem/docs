@@ -90,9 +90,11 @@ Use `getColors(isDark, highContrast)` to get theme-aware colors with optional co
 
 ## Files Modified
 
+### Cross-platform tab-bar accessibility
+- `components/material3/Material3NavigationBar.android.tsx` and `components/navigation/PillTabBar.tsx` — Hidden moved-route tab bars are removed from touch and accessibility trees; the web pill leaves keyboard tab order
+
 ### Phase 1: VoiceOver & Voice Control
 - `app/(tabs)/_layout.tsx` — Tab bar: `accessibilityRole="tab"`, labels, hints, states
-- `components/material3/Material3NavigationBar.android.tsx` and `components/navigation/PillTabBar.tsx` — Hidden moved-route tab bars are removed from touch and accessibility trees; the web pill leaves keyboard tab order
 - `app/(tabs)/locker-room.tsx` — Header buttons, tab navigation, notification bell, avatar
 - `app/(tabs)/leaderboard.tsx` — TeamCard, search, filters, modals, league pills
 - `app/(tabs)/(shop)/shop.tsx` — Cart button, search, rarity filters, collectible cards, featured packs
