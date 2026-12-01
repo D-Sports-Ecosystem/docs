@@ -9,7 +9,7 @@ icon: "server"
 **d-sports-api** (package name: `d-sports-pwa`) is the live application: a Progressive Web App that provides the full fan engagement experience. It is both the production backend and the web client.
 
 - **Default port:** 3004
-- **Run:** `infisical login` once, then `bun dev`
+- **Run:** `infisical login` once, then `bun dev` (Infisical staging on port 3004)
 - **App version:** 0.2.0
 
 ## Tech stack
@@ -29,7 +29,7 @@ icon: "server"
 | Package    | Bun                           |
 
 <Note>
-  Every `dev` / `db:*` / build script runs through `infisical run --env=<env>`. You do not copy `.env` files by hand.
+  `bun dev` runs through `infisical run --env=staging`; `dev:prod`, `build`, `start`, and the package `db:*` wrappers use `--env=prod`. Run local Prisma setup with an explicit `--env=staging` command. You do not copy `.env` files by hand.
 </Note>
 
 The [shared AI SDK foundation](/repositories/d-sports-api/platform-infra/architecture#shared-ai-sdk-foundation) is off by default and adds no API endpoints. Its [runtime configuration](/repositories/d-sports-api/platform-infra/architecture#ai-runtime-configuration) is server-side only.
@@ -59,6 +59,7 @@ The [shared AI SDK foundation](/repositories/d-sports-api/platform-infra/archite
 - Server-side trimmed UGC length caps are enforced on Marketplace `tradeCriteria.description` (500), trade offer `message` (500), and Locker Room comments (1000) with localized `400 VALIDATION_ERROR`, and `POST /api/v1/ai/writing-assist` adds gated (`AI_FEATURES_ENABLED` + `AI_WRITING_ENABLED`, default off) `rewrite` (30/hr) and `smart_replies` (60/hr) cloud writing assist.
 - Unknown `/api/*` paths return JSON `404`, not the HTML app 404.
 - Secrets moved to **Infisical**. HashiCorp Vault is no longer the documented local path.
+- `bun dev` now loads the non-production Infisical **staging** environment: the Clerk development instance and staging database. `bun run dev:prod` deliberately keeps the old production behavior, and production Clerk keys do not sign in on localhost.
 - Prisma is **7.9.1**.
 - Custodial wallets sign on the server. `POST /api/wallets/private-key` is deprecated and PIN-gated.
 - Fan Rep is a first-class ledger. `dsportsDirectRep` sums `repType = Direct` rows from admin grants.
@@ -70,9 +71,9 @@ The API accepts optional [UGC source language metadata](/api-reference/domains/s
 ## Getting started
 
 1. Clone the repository and install dependencies (`bun install`).
-2. Run `infisical login` once so `bun dev` and `bun db:*` can inject secrets.
-3. Pull and generate Prisma: `bun db:pull` then `bun db:gen`.
-4. Run `bun dev` — app is at http://localhost:3004.
+2. Run `infisical login` once so Infisical can inject secrets.
+3. Generate Prisma against the isolated staging environment: `infisical run --env=staging -- bun prisma generate --no-hints`.
+4. Run `bun dev` — the staging-backed app is at http://localhost:3004. Use `bun run dev:prod` only when you deliberately need production Clerk and the production database.
 
 For deployment, Sentry, and seed catalogs, see the repository README and `docs/` folder. Do not copy in-repo `AGENTS.md` into this site.
 

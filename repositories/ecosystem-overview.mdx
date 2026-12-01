@@ -20,7 +20,7 @@ description: "Overview of the D-Sports repositories and how they fit together"
 
 `d-sports-api` is the runtime API center for native and web clients. `leagues` is the canonical metadata input for teams, leagues, and editorial rosters. Sync jobs write that data into Postgres, then clients read it through `/api/teams`, `/api/leagues`, and `/api/teams/{id}/roster`.
 
-Secrets for API and native local runs go through **Infisical** (`infisical run --env=dev`). You do not maintain a hand-copied `.env` for those repos.
+Secrets for API and native local runs go through **Infisical**. API `bun dev` uses `--env=staging`; native `bun start` uses `--env=dev`. You do not maintain a hand-copied `.env` for those repos.
 
 ## Teams and leagues pipeline
 
