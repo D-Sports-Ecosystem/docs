@@ -66,7 +66,7 @@ The app does not send [`sourceLocale`](/api-reference/domains/social-locker-room
 - `GET /api/leagues/{leagueId}/standings` is public HQ standings. `leagueId` is the Prisma id or slug. The response is `{ rows, tiebreakRules, tables }`. `rows` is one team each. `tables` lists every remaining scope. Empty `rows` mean the league cannot be scored honestly.
 - Call `GET /api/teams/{id}/head-to-head?opponentId=` for the public series. You get `{ record, meetings }` for the five most recent decided meetings. Omit `opponentId`, or send the same id as `{id}`, and you get `400`.
 - Synced canonical data changes can propagate asynchronously; client should tolerate short-lived staleness.
-- Native player detail uses signed-in `GET /api/v1/players/{id}`. Send optional `season` as a start year; omit it for the current hockey season. Treat inactive players as valid `200` payloads with `isActive: false`, and do not expect vendor ids, roster columns, or tier fields.
+- The signed-in `/players/[id]` screen uses `GET /api/v1/players/{id}`. Send optional `season` as a start year; omit it for the current hockey season. Treat inactive players as valid `200` payloads with `isActive: false`, and do not expect vendor ids, roster columns, or tier fields.
 
 ## Collectible set and card-read contracts
 

@@ -81,6 +81,8 @@ Switching pops registered tab stacks before landing on Profile. Shop, Wallet, an
 - Joining a team (`POST /api/teams/{id}/join`) is leaderboard membership. Following a team is a separate social action. Starring an HQ club (`PUT /api/me/starred-teams/{teamId}`) is a bookmark, capped at 50, and is neither a join nor a follow.
 - Fetch one team with public `GET /api/teams/{id}` (id first, then slug). Archived teams return `404`.
 - Leaderboard displays and team-scoped ranking views align with backend leaderboard contracts.
+- Player detail lives at `/players/[id]` (`engagenative://players/<id>`) on the guarded root stack, outside every tab stack and the moved-tab list. Unified-search player rows and direct player links open it after the in-app gate; signed-out cold links authenticate first.
+- The screen uses signed-in `GET /api/v1/players/{id}` and shows the hero, availability, returned bio fields, season/career stats, and club row. Unknown or blank ids show not-found; rate-limit and network states offer retry. Partner-club rows use an anchored `dismissTo` to the club leaderboard without stacking a second tab navigator, non-partner clubs open Club HQ, and a club without a slug is plain text.
 - Favorite-team interactions influence quest and leaderboard context where backend eligibility requires it.
 
 ## Native media, widgets, and calendar
