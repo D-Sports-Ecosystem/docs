@@ -40,7 +40,7 @@ The native app is structured around Expo Router screens, feature-oriented compon
   Verify the installed signing certificate against the host's `/.well-known/assetlinks.json`.
   Client manifest changes do not deploy that statement.
   iOS also claims `applinks:app.d-sports.org`.
-- Signed-out cold links to the five previously implicit Settings routes (`/settings/accessibility`, `/settings/app-icon`, `/settings/language-region`, `/settings/packs`, and `/settings/wallet`), another fan's `/profile/[handle]`, or `/players/[id]` hit the in-app auth gate. After sign-in and onboarding, the pending Settings link replays with the Profile root underneath it. Player detail is a root-stack entity page rather than a moved tab screen.
+- Signed-out cold links to the five previously implicit Settings routes (`/settings/accessibility`, `/settings/app-icon`, `/settings/language-region`, `/settings/packs`, and `/settings/wallet`), another fan's `/profile/[handle]`, or `/players/[id]` hit the in-app auth gate. After sign-in and onboarding, the pending Settings link replays with the Profile root underneath it, and a pending player link replays to the player page on the root stack. Player detail is a root-stack entity page rather than a moved tab screen.
 
 ## Native configuration and iOS capabilities
 
