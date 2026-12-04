@@ -28,6 +28,7 @@ icon: "medal"
 ## Enrollment and write behavior
 
 - Some flows enroll users on global board paths.
+- `GET /api/leaderboard` is read-only for an existing reader: it does not update the board or rewrite an existing entry. A first-time viewer missing from the board is verified and inserted at zero points, then entries are reloaded.
 - `getUserLeaderboards()` currently returns global board IDs only in current implementation.
 - Points writes should include board + season scope when context is available.
 
