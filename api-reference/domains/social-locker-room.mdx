@@ -29,6 +29,8 @@ Social APIs power locker room activity and user-to-user interactions.
 
 The response contains `query`, `partial`, `top`, and `groups`. `partial` means a group missed its time budget and came back empty. `top` holds at most three hits scoring at least `0.75`, at most one per group. Scores blend text match and popularity, with a small boost when the fan follows the team or post author. Posts and news use the feed visibility rules and do not include totals. Teams are limited to clubs that already have a partner or global leaderboard; the search never creates a board. The players group is omitted when the fan follows no catalog sport. Each group's `seeAll` points at the existing per-domain endpoint. Responses are private, no-store, and limited to 60 requests per minute per fan; a limiter outage fails closed with `503`.
 
+Demo inventory is opt-in. Locker Room, marketplace, CMS, commerce, and unified-search reads omit `isDemo` rows by default; only `includeDemo=true` or `includeDemo=1` includes them. Locker Room cursors carry that visibility scope, so restart pagination when it changes instead of reusing a cursor from another scope.
+
 ## Per-post contract
 
 - `GET /api/locker-room` is public. Send an optional Bearer token so viewer filters (`analyticsPersonalization`) apply.
