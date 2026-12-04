@@ -31,7 +31,7 @@ icon: "list-checks"
 - dsports-cash endpoints expose tier/balance and purchase lifecycle behavior.
 - Marketplace `listings/mine` aliases `me/listings`. `POST /listings` requires `x-listing-pin-token`.
 - List and detail marketplace GETs declare optional bearer auth. `featured` and `price-suggestion` stay anonymous.
-- Marketplace list/search/detail, suggested, top-bids, featured, commerce, and CMS reads exclude `isDemo` inventory unless the caller explicitly sends `includeDemo=true` or `includeDemo=1`. Staff cannot feature a demo listing; the server rejects that write instead of saving a slot the public rail would hide.
+- Marketplace list/search/detail, commerce, and CMS reads exclude `isDemo` inventory unless the caller explicitly sends `includeDemo=true` or `includeDemo=1`. Suggested, top-bids, featured, and unified-search results always exclude demo rows. Staff cannot feature a demo listing; the server rejects that write instead of saving a slot the public rail would hide.
 - Listing a pack still in `processing` returns `409 PACK_NOT_LISTABLE`. An opened pack returns `409 PACK_ALREADY_OPENED`.
 - Auction `reservePrice` is optional and auction-only. Missed reserve ends as `ended-reserve-not-met`.
 - Card provenance is public and assembled from existing ownership, sale, and mint rows.
