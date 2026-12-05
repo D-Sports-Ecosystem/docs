@@ -1642,7 +1642,7 @@
           "Packs"
         ],
         "summary": "List scheduled pack drops",
-        "description": "Lists upcoming or past scheduled pack drops (`PackDropSchedule`) that feed `GET /api/v1/widgets/snapshot?include=packs` (`packs.nextDropAt`). Platform admins/superadmins can list all drops or filter by `teamId`; team admins (`owner`, `editor`, `viewer`) can omit `teamId` to list drops across all teams they can access, or filter to a specific `teamId` they can access.",
+        "description": "Lists upcoming or past scheduled pack drops (`PackDropSchedule`) that feed `GET /api/v1/widgets/snapshot?include=packs` (`packs.nextDrop.at`). Platform admins/superadmins can list all drops or filter by `teamId`; team admins (`owner`, `editor`, `viewer`) can omit `teamId` to list drops across all teams they can access, or filter to a specific `teamId` they can access.",
         "security": [
           {
             "bearerAuth": []
@@ -3218,6 +3218,122 @@
           },
           "404": {
             "description": "Binder not found."
+          }
+        }
+      }
+    },
+    "/api/binders/{id}/widget-favorite": {
+      "put": {
+        "tags": [
+          "Binders",
+          "Collectibles and packs"
+        ],
+        "summary": "Pin this binder as the home-widget favourite",
+        "description": "Sets UserSettings.widgetBinderId to this binder after an ownership check (#1282). Unknown and foreign ids are both 404 BINDER_NOT_FOUND. A PIN is not required. The same pointer is written by PATCH /api/user/settings. Rate limit user_settings_widget_binder is 30 per minute and fails open.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ success, data: { widgetBinderId } } where widgetBinderId is the stored binder id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "widgetBinderId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "{ success: false, code: UNAUTHORIZED }"
+          },
+          "404": {
+            "description": "{ success: false, error: Binder not found, code: BINDER_NOT_FOUND } for an unknown or foreign binder."
+          },
+          "429": {
+            "description": "{ success: false, code: RATE_LIMITED } when widget-binder writes exceed 30 per minute."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Binders",
+          "Collectibles and packs"
+        ],
+        "summary": "Clear the home-widget favourite when it names this binder",
+        "description": "Ownership-checks this binder, then clears UserSettings.widgetBinderId only when the pointer currently names it (#1282). Unknown and foreign ids are 404 BINDER_NOT_FOUND and do not clear a different pick. A clear of another owned binder, or a pointer that is already null, returns 200 with the unchanged widgetBinderId. Idempotent.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ success, data: { widgetBinderId } }. widgetBinderId is null after a matching clear, or the unchanged pointer when this binder is not the current pick.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "widgetBinderId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "{ success: false, code: UNAUTHORIZED }"
+          },
+          "404": {
+            "description": "{ success: false, error: Binder not found, code: BINDER_NOT_FOUND } for an unknown or foreign binder. The caller's pointer is left unchanged."
+          },
+          "429": {
+            "description": "{ success: false, code: RATE_LIMITED } when widget-binder writes exceed 30 per minute."
           }
         }
       }
@@ -12564,7 +12680,7 @@
           "User"
         ],
         "summary": "Get user settings",
-        "description": "Authenticated settings row. Creates one from User.isPrivate when missing. privateProfile mirrors isPrivate. Includes per-channel notify* booleans, accessibility flags, liveScoreUpdates (opt-in, default false) for OS live score surfaces, analyticsPersonalization (opt-out, default true) for feed ranking and behavioural signals (#614), personalizedAdsConsent (explicit consent for personalized ads, default false, #785) with personalizedAdsConsentAt (ISO-8601 or null) and personalizedAdsConsentVersion (currently version 1, or null until the fan chooses), and hqTextMode (marquee | expand | wrap, default expand) for HQ long-text display (#702). Includes teamNameDisplayMode (full | name_only, default full) for club-name display: full is city plus name (Montreal Canadiens); name_only is the club name (Canadiens). Includes packOpenMotion (system | full | reduced, default system) for the pack-opening motion preference (#884). Includes packSoundEnabled (boolean, default true) for the pack-opening sounds toggle (#920). Also returns data.appTour.seenPages (#777): { page, completedAt }[] for the session user, oldest completion first, empty when no tour page has been marked seen. completedAt is ISO-8601 UTC and is not refreshed by a repeat mark. Tour writes are POST and DELETE /api/user/settings/app-tour; this PATCH does not accept or return appTour. Includes showPullsInFeed (default true) for the live pull feed opt-in (#883). Includes notifyPacks (boolean, default true) for the free-packs-refilled push opt-out (#914). Includes packAntialias (auto | off | fxaa | smaa | msaa, default auto) for the pack-opening antialiasing mode (#923). Includes packQuality (auto | low | mid | high, default auto; native #854/W8); the server stores the choice and the device resolves auto. Includes packSummaryLayout (auto | grid | compact | carousel | marquee, default auto; #1155) for the 3D pack-opening summary layout; the server stores the choice and native renders it. Includes customizerPreviewMode (full | compact, default full) for the pinned customizer preview (#931). Includes showOpenChoiceSheet (boolean, default true) and defaultOpenAction (open_now | open_later, default open_later; stored as PackOpenAction OPEN_NOW | OPEN_LATER) plus packOpenChoice { showSheet, defaultAction } for the post-checkout Open now / Open later sheet (#930). The server never opens a pack from this preference. Includes timezone (IANA, or null until the device reports it), quietStart, and quietEnd (HH:mm 24h, or null) for quiet hours (#947). A missing zone, a half-set window, or equal start and end does not suppress pushes. Includes marketingEmailOptIn (CASL express consent for marketing email, default false, #1032) with marketingEmailConsentAt (ISO-8601 or null) and marketingEmailConsentSource (settings | onboarding, or null); both are null unless the fan is opted in.",
+        "description": "Authenticated settings row. Creates one from User.isPrivate when missing. privateProfile mirrors isPrivate. Includes per-channel notify* booleans, accessibility flags, liveScoreUpdates (opt-in, default false) for OS live score surfaces, analyticsPersonalization (opt-out, default true) for feed ranking and behavioural signals (#614), personalizedAdsConsent (explicit consent for personalized ads, default false, #785) with personalizedAdsConsentAt (ISO-8601 or null) and personalizedAdsConsentVersion (currently version 1, or null until the fan chooses), and hqTextMode (marquee | expand | wrap, default expand) for HQ long-text display (#702). Includes teamNameDisplayMode (full | name_only, default full) for club-name display: full is city plus name (Montreal Canadiens); name_only is the club name (Canadiens). Includes packOpenMotion (system | full | reduced, default system) for the pack-opening motion preference (#884). Includes packSoundEnabled (boolean, default true) for the pack-opening sounds toggle (#920). Also returns data.appTour.seenPages (#777): { page, completedAt }[] for the session user, oldest completion first, empty when no tour page has been marked seen. completedAt is ISO-8601 UTC and is not refreshed by a repeat mark. Tour writes are POST and DELETE /api/user/settings/app-tour; this PATCH does not accept or return appTour. Includes showPullsInFeed (default true) for the live pull feed opt-in (#883). Includes notifyPacks (boolean, default true) for the free-packs-refilled push opt-out (#914). Includes packAntialias (auto | off | fxaa | smaa | msaa, default auto) for the pack-opening antialiasing mode (#923). Includes packQuality (auto | low | mid | high, default auto; native #854/W8); the server stores the choice and the device resolves auto. Includes packSummaryLayout (auto | grid | compact | carousel | marquee, default auto; #1155) for the 3D pack-opening summary layout; the server stores the choice and native renders it. Includes customizerPreviewMode (full | compact, default full) for the pinned customizer preview (#931). Includes showOpenChoiceSheet (boolean, default true) and defaultOpenAction (open_now | open_later, default open_later; stored as PackOpenAction OPEN_NOW | OPEN_LATER) plus packOpenChoice { showSheet, defaultAction } for the post-checkout Open now / Open later sheet (#930). The server never opens a pack from this preference. Includes timezone (IANA, or null until the device reports it), quietStart, and quietEnd (HH:mm 24h, or null) for quiet hours (#947). A missing zone, a half-set window, or equal start and end does not suppress pushes. Includes marketingEmailOptIn (CASL express consent for marketing email, default false, #1032) with marketingEmailConsentAt (ISO-8601 or null) and marketingEmailConsentSource (settings | onboarding, or null); both are null unless the fan is opted in. Includes widgetBinder { binderId, binder: { id, name } | null } for the home-widget favourite (#1282). A stale or foreign binderId keeps binderId and sets binder to null. A binder-store failure omits widgetBinder.",
         "security": [
           {
             "bearerAuth": []
@@ -12572,7 +12688,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{ success, data } where data is the UserSettings row plus appTour: { seenPages: [{ page, completedAt }] }. seenPages is [] when nothing has been marked. Also packOpenChoice { showSheet, defaultAction }, showOpenChoiceSheet, defaultOpenAction (open_now | open_later), customizerPreviewMode (full | compact), and packAntialias (auto | off | fxaa | smaa | msaa), plus packQuality (auto | low | mid | high; default auto; device resolves auto), and packSummaryLayout (auto | grid | compact | carousel | marquee; default auto). Also autoRefreshIntervalSec (0 or 30..3600 seconds, default 60), requirePinForInventoryMove (boolean, default false), walletReminderSnoozedUntil, and walletReminderDismissedAt (ISO-8601 date-times with timezone or null)."
+            "description": "{ success, data } where data is the UserSettings row plus appTour: { seenPages: [{ page, completedAt }] }. seenPages is [] when nothing has been marked. Also packOpenChoice { showSheet, defaultAction }, showOpenChoiceSheet, defaultOpenAction (open_now | open_later), customizerPreviewMode (full | compact), and packAntialias (auto | off | fxaa | smaa | msaa), plus packQuality (auto | low | mid | high; default auto; device resolves auto), and packSummaryLayout (auto | grid | compact | carousel | marquee; default auto). Also autoRefreshIntervalSec (0 or 30..3600 seconds, default 60), requirePinForInventoryMove (boolean, default false), walletReminderSnoozedUntil, and walletReminderDismissedAt (ISO-8601 date-times with timezone or null). Also widgetBinder { binderId, binder: { id, name } | null } for the home-widget favourite (#1282)."
           },
           "401": {
             "description": "{ success: false, error, code: UNAUTHORIZED }"
@@ -12587,7 +12703,7 @@
           "User"
         ],
         "summary": "Update user settings",
-        "description": "Boolean fields only plus appearanceTheme, hqTextMode (marquee | expand | wrap, default expand; unknown values 400), teamNameDisplayMode (full | name_only, default full), and packOpenMotion (system | full | reduced, default system; unknown values 400). packSoundEnabled (#920) is a boolean like the other toggles (default true on a new row; a non-boolean is ignored). Unknown teamNameDisplayMode values, including null and empty string, return 400 VALIDATION_ERROR. Omitting teamNameDisplayMode or packOpenMotion leaves the stored value unchanged. Unknown packOpenMotion values, including null and empty string, return 400 VALIDATION_ERROR. A new settings row defaults to full. full is city plus name (Montreal Canadiens); name_only is the club name (Canadiens). Persist notifyTeams, notifyMilestones, notifyCommunity, liveScoreUpdates (opt-in Live Activity / ongoing notification consent), analyticsPersonalization (opt-out; default true), and personalizedAdsConsent (boolean, default false) separately. The server stamps personalizedAdsConsentAt and personalizedAdsConsentVersion (currently version 1) when the choice changes, on the first explicit choice, or when re-granting against a new version. Clients cannot set the timestamp or version; a client-supplied value is ignored. The settings row commits before impression cleanup. A privateProfile change writes User.isPrivate in that same transaction, so a cleanup failure cannot leave the settings row private while the user row stays public. Sending personalizedAdsConsent false (including a retry) or analyticsPersonalization false folds that user's backfill AdImpression rows into AdImpressionDailyRollup one page per transaction, then deletes the raw rows. FeedSignal is deleted only when analyticsPersonalization is set to false, and that purge stays in the settings transaction. A cleanup that stops early returns 500 while the saved flag stays; sending the same false again continues the delete. Do not write preferences.privacy. Does not read or write app tour progress; the response is the settings row without appTour. Includes showPullsInFeed (default true) for the live pull feed opt-in (#883). notifyPacks (#914) is a boolean like the other toggles (default true on a new row; a non-boolean is ignored). packAntialias (#923) is auto | off | fxaa | smaa | msaa (default auto); trim and lowercase; unknown values including null and empty string return 400 VALIDATION_ERROR and write nothing. packQuality (#854/W8) is auto | low | mid | high (default auto); the server stores the choice and the device resolves auto; invalid values return 400 VALIDATION_ERROR and write nothing. packSummaryLayout (#1155) is auto | grid | compact | carousel | marquee (default auto); trim and lowercase; the server stores the choice and native renders it; invalid values, including null and empty string, return 400 VALIDATION_ERROR and write nothing. customizerPreviewMode (#931) is full | compact (default full) with the same normalization and 400. showOpenChoiceSheet (#930) must be a boolean when present (non-booleans, including null, return 400 VALIDATION_ERROR). defaultOpenAction (#930) is exactly open_now | open_later (case-checked; OPEN_NOW, blanks, and null return 400 VALIDATION_ERROR). The stored enum is OPEN_NOW | OPEN_LATER and the response speaks open_now | open_later, with packOpenChoice { showSheet, defaultAction }. Omitting one of these fields leaves it unchanged. A new row defaults packAntialias to auto, customizerPreviewMode to full, showOpenChoiceSheet to true, and defaultOpenAction to open_later. Checkout and pack open ignore the preference. timezone, quietStart, and quietEnd (#947) follow the other fields: omitted leaves the stored value unchanged, null clears it, and a valid IANA zone or HH:mm is stored. Invalid timezone returns 400 VALIDATION_ERROR (Invalid timezone. Expected an IANA zone such as America/Toronto.). Invalid quietStart or quietEnd returns 400 (Invalid quiet hours. Expected HH:mm (24h) or null.). Nothing is written on 400. A usable window suppresses goal and kickoff pushes and delivers final scores silently. marketingEmailOptIn (#1032) must be a boolean when present; any other value returns 400 VALIDATION_ERROR. Optional marketingEmailConsentSource is settings | onboarding (default settings); unknown values return 400 VALIDATION_ERROR. On opt-in the server stamps marketingEmailConsentAt and marketingEmailConsentSource; a repeated opt-in keeps the original stamp. On opt-out both are cleared to null. Clients cannot set marketingEmailConsentAt; a client-supplied value is ignored. Each change (off to on, on to off) appends a MarketingEmailConsentEvent row (optIn, source, createdAt) in the same transaction.",
+        "description": "Boolean fields only plus appearanceTheme, hqTextMode (marquee | expand | wrap, default expand; unknown values 400), teamNameDisplayMode (full | name_only, default full), and packOpenMotion (system | full | reduced, default system; unknown values 400). packSoundEnabled (#920) is a boolean like the other toggles (default true on a new row; a non-boolean is ignored). Unknown teamNameDisplayMode values, including null and empty string, return 400 VALIDATION_ERROR. Omitting teamNameDisplayMode or packOpenMotion leaves the stored value unchanged. Unknown packOpenMotion values, including null and empty string, return 400 VALIDATION_ERROR. A new settings row defaults to full. full is city plus name (Montreal Canadiens); name_only is the club name (Canadiens). Persist notifyTeams, notifyMilestones, notifyCommunity, liveScoreUpdates (opt-in Live Activity / ongoing notification consent), analyticsPersonalization (opt-out; default true), and personalizedAdsConsent (boolean, default false) separately. The server stamps personalizedAdsConsentAt and personalizedAdsConsentVersion (currently version 1) when the choice changes, on the first explicit choice, or when re-granting against a new version. Clients cannot set the timestamp or version; a client-supplied value is ignored. The settings row commits before impression cleanup. A privateProfile change writes User.isPrivate in that same transaction, so a cleanup failure cannot leave the settings row private while the user row stays public. Sending personalizedAdsConsent false (including a retry) or analyticsPersonalization false folds that user's backfill AdImpression rows into AdImpressionDailyRollup one page per transaction, then deletes the raw rows. FeedSignal is deleted only when analyticsPersonalization is set to false, and that purge stays in the settings transaction. A cleanup that stops early returns 500 while the saved flag stays; sending the same false again continues the delete. Do not write preferences.privacy. Does not read or write app tour progress; the response is the settings row without appTour. Includes showPullsInFeed (default true) for the live pull feed opt-in (#883). notifyPacks (#914) is a boolean like the other toggles (default true on a new row; a non-boolean is ignored). packAntialias (#923) is auto | off | fxaa | smaa | msaa (default auto); trim and lowercase; unknown values including null and empty string return 400 VALIDATION_ERROR and write nothing. packQuality (#854/W8) is auto | low | mid | high (default auto); the server stores the choice and the device resolves auto; invalid values return 400 VALIDATION_ERROR and write nothing. packSummaryLayout (#1155) is auto | grid | compact | carousel | marquee (default auto); trim and lowercase; the server stores the choice and native renders it; invalid values, including null and empty string, return 400 VALIDATION_ERROR and write nothing. customizerPreviewMode (#931) is full | compact (default full) with the same normalization and 400. showOpenChoiceSheet (#930) must be a boolean when present (non-booleans, including null, return 400 VALIDATION_ERROR). defaultOpenAction (#930) is exactly open_now | open_later (case-checked; OPEN_NOW, blanks, and null return 400 VALIDATION_ERROR). The stored enum is OPEN_NOW | OPEN_LATER and the response speaks open_now | open_later, with packOpenChoice { showSheet, defaultAction }. Omitting one of these fields leaves it unchanged. A new row defaults packAntialias to auto, customizerPreviewMode to full, showOpenChoiceSheet to true, and defaultOpenAction to open_later. Checkout and pack open ignore the preference. timezone, quietStart, and quietEnd (#947) follow the other fields: omitted leaves the stored value unchanged, null clears it, and a valid IANA zone or HH:mm is stored. Invalid timezone returns 400 VALIDATION_ERROR (Invalid timezone. Expected an IANA zone such as America/Toronto.). Invalid quietStart or quietEnd returns 400 (Invalid quiet hours. Expected HH:mm (24h) or null.). Nothing is written on 400. A usable window suppresses goal and kickoff pushes and delivers final scores silently. marketingEmailOptIn (#1032) must be a boolean when present; any other value returns 400 VALIDATION_ERROR. Optional marketingEmailConsentSource is settings | onboarding (default settings); unknown values return 400 VALIDATION_ERROR. On opt-in the server stamps marketingEmailConsentAt and marketingEmailConsentSource; a repeated opt-in keeps the original stamp. On opt-out both are cleared to null. Clients cannot set marketingEmailConsentAt; a client-supplied value is ignored. Each change (off to on, on to off) appends a MarketingEmailConsentEvent row (optIn, source, createdAt) in the same transaction. widgetBinderId (string or null, #1282) stores the home-widget favourite through the same helper as PUT/DELETE /api/binders/{id}/widget-favorite. Omitted leaves the pointer. Null clears it. Blank or non-string is 400 INVALID_WIDGET_BINDER. Unknown and foreign ids are 404 BINDER_NOT_FOUND. PIN is not required. Writes share rate limit user_settings_widget_binder (30 per minute, fail-open) and are not gated by pack auto-sort.",
         "security": [
           {
             "bearerAuth": []
@@ -12680,6 +12796,11 @@
                     "default": 60,
                     "example": 120
                   },
+                  "widgetBinderId": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Home-widget favourite binder (#1282). A string stores that owned binder. Null clears the pointer. Omitted leaves it. Blank or non-string is 400 INVALID_WIDGET_BINDER. Unknown and foreign ids are 404 BINDER_NOT_FOUND. Same pointer and the same rate-limit and ownership helper as PUT/DELETE /api/binders/{id}/widget-favorite. The pointer commits with the rest of this settings write, so a later failure does not leave the pick saved."
+                  },
                   "marketingEmailOptIn": {
                     "type": "boolean",
                     "description": "Marketing email consent (#1032). Non-booleans return 400 VALIDATION_ERROR."
@@ -12699,10 +12820,16 @@
         },
         "responses": {
           "200": {
-            "description": "{ success, data } where data is the UserSettings row, including teamNameDisplayMode (full | name_only). Also packAntialias, packQuality, packSummaryLayout, customizerPreviewMode, showOpenChoiceSheet, defaultOpenAction (open_now | open_later), and packOpenChoice { showSheet, defaultAction }. Also autoRefreshIntervalSec (0 or 30..3600 seconds, default 60), requirePinForInventoryMove (boolean, default false), walletReminderSnoozedUntil, and walletReminderDismissedAt (ISO-8601 date-times with timezone or null)."
+            "description": "{ success, data } where data is the UserSettings row, including teamNameDisplayMode (full | name_only). Also packAntialias, packQuality, packSummaryLayout, customizerPreviewMode, showOpenChoiceSheet, defaultOpenAction (open_now | open_later), and packOpenChoice { showSheet, defaultAction }. Also autoRefreshIntervalSec (0 or 30..3600 seconds, default 60), requirePinForInventoryMove (boolean, default false), walletReminderSnoozedUntil, and walletReminderDismissedAt (ISO-8601 date-times with timezone or null). Also widgetBinderId (string or null) when that field was written (#1282). GET returns the enriched widgetBinder object."
           },
           "400": {
-            "description": "{ success: false, error: Invalid teamNameDisplayMode. Expected full | name_only., code: VALIDATION_ERROR }. Also returned for an invalid hqTextMode. Nothing is written. Also returned for an invalid packAntialias (Invalid packAntialias. Expected auto | off | fxaa | smaa | msaa.), customizerPreviewMode (Invalid customizerPreviewMode. Expected full | compact.), showOpenChoiceSheet (Invalid showOpenChoiceSheet. Expected boolean.), or defaultOpenAction (Invalid defaultOpenAction. Expected open_now | open_later.), or packQuality (Invalid packQuality. Expected auto | low | mid | high.). Also returned for an invalid packSummaryLayout (Invalid packSummaryLayout. Expected auto | grid | compact | carousel | marquee.). Also returned for an invalid timezone (Invalid timezone. Expected an IANA zone such as America/Toronto.) or quiet hours (Invalid quiet hours. Expected HH:mm (24h) or null.). Nothing is written. Also returned for an invalid autoRefreshIntervalSec (Invalid autoRefreshIntervalSec. Expected 0 or an integer 30..3600 (seconds).). Nothing is written."
+            "description": "{ success: false, error: Invalid teamNameDisplayMode. Expected full | name_only., code: VALIDATION_ERROR }. Also returned for an invalid hqTextMode. Nothing is written. Also returned for an invalid packAntialias (Invalid packAntialias. Expected auto | off | fxaa | smaa | msaa.), customizerPreviewMode (Invalid customizerPreviewMode. Expected full | compact.), showOpenChoiceSheet (Invalid showOpenChoiceSheet. Expected boolean.), or defaultOpenAction (Invalid defaultOpenAction. Expected open_now | open_later.), or packQuality (Invalid packQuality. Expected auto | low | mid | high.). Also returned for an invalid packSummaryLayout (Invalid packSummaryLayout. Expected auto | grid | compact | carousel | marquee.). Also returned for an invalid timezone (Invalid timezone. Expected an IANA zone such as America/Toronto.) or quiet hours (Invalid quiet hours. Expected HH:mm (24h) or null.). Nothing is written. Also returned for an invalid autoRefreshIntervalSec (Invalid autoRefreshIntervalSec. Expected 0 or an integer 30..3600 (seconds).). Nothing is written. Also returned for an invalid widgetBinderId (Invalid widgetBinderId. Expected binder id string or null., code: INVALID_WIDGET_BINDER). Nothing is written."
+          },
+          "404": {
+            "description": "{ success: false, error: Binder not found, code: BINDER_NOT_FOUND } for an unknown or foreign widgetBinderId. The same response is used so a foreign id is not revealed."
+          },
+          "429": {
+            "description": "{ success: false, code: RATE_LIMITED } when widgetBinderId writes exceed 30 per minute. The limiter fails open."
           },
           "500": {
             "description": "{ success: false, error: Failed to update settings, code: INTERNAL_ERROR }. Impression cleanup that stops early uses this response. The settings row, including privateProfile mirrored onto User.isPrivate, is already saved. Sending the same false again continues the delete."
@@ -19823,7 +19950,7 @@
           "Marketplace"
         ],
         "summary": "Set listing PIN",
-        "description": "Sets (or replaces) the caller's 6-digit marketplace listing PIN. Body: { pin }.",
+        "description": "Sets the caller's 6-digit marketplace listing PIN. Body: { pin }. A first set (no PIN, account not locked) needs only a session and returns 200 { success, data: { pinSet: true } }. Replacing an existing PIN, or setting one while the account is locked out, requires Clerk strict reverification. A missing step-up is 403 whose body is Clerk's clerk_error object, and the hash and lockout counters stay unchanged. The same Clerk 403 is returned when a PIN or lockout appears after the session-only read and the session has not stepped up. After step-up, the same 200 clears marketPinFailedCount and marketPinLastFailedAt.",
         "security": [
           {
             "bearerAuth": []
@@ -19831,13 +19958,19 @@
         ],
         "responses": {
           "200": {
-            "description": "{ success, data }"
+            "description": "{ success: true, data: { pinSet: true } }"
           },
           "400": {
             "description": "Validation error"
           },
           "401": {
             "description": "Authentication required"
+          },
+          "403": {
+            "description": "Clerk reverificationErrorResponse(\"strict\"): { clerk_error: { type: \"forbidden\", reason: \"reverification-error\", metadata: { reverification: \"strict\" } } }."
+          },
+          "409": {
+            "description": "CONFLICT when a first set loses the race because a PIN was stored before the write. Hash and lockout counters stay unchanged."
           }
         }
       }
@@ -27207,7 +27340,7 @@
           "Engage"
         ],
         "summary": "Get the signed-in fan’s widget snapshot",
-        "description": "Returns personalized Rank / Fan Rep and HQ Live data. Provide a Clerk session (bearer or cookie) or a widget bearer scoped to `widgets:snapshot:read`. Request `?include=clubs,wallet,packs` (any comma-separated combination) for optional followed-club, D-Sports Cash wallet balance, and pack inventory/free-pack cap/next-drop slices. Pass `?clubIds=` (comma-separated or repeated club IDs or slugs, max 20) to scope `hqLive`, `clubs`, and `packs.nextDropAt` to a pinned subset of the fan’s favorite/followed clubs. Failing optional `wallet` or `packs` reads omit only that section. If a game in the returned snapshot is live, the private cache max age is 60 seconds; otherwise it is 3600, capped at the seconds remaining until `packs.freePack.resetsAt` and/or `packs.nextDropAt` when present. A weak ETag ignores `updatedAt`; a matching `If-None-Match` returns 304 without a body.",
+        "description": "Returns personalized Rank / Fan Rep and HQ Live data. `data.v` is `1` and is counted in the 1024-byte body budget. Optional `data.h` is a presentation hint, omitted when empty. Provide a Clerk session (bearer or cookie) or a widget bearer scoped to `widgets:snapshot:read`. Request `?include=clubs,wallet,packs,walletCard,binder` (any comma-separated combination) for optional followed-club, D-Sports Cash, pack, active-wallet card, and home-widget binder slices. `binder` is always `state: \"none\"` or `state: \"set\"` with no `source` field and no default-binder fallback. Deleting the picked binder yields `none`. Pass `?clubIds=` (comma-separated or repeated club IDs or slugs, max 20) to scope `hqLive`, `clubs`, and `packs.nextDrop` to a pinned subset of the fan’s favorite/followed clubs. Pass `?walletAddress=` (0x, case-insensitive) to select that wallet for `walletCard` and to scope `packs.unopenedCount`. A missing, malformed, or unowned address returns `walletCard: null` and, when the address was present, `unopenedCount: 0`. Omitting it keeps the sealed count fan-wide. Failing optional `wallet`, `packs`, `walletCard`, or `binder` reads omit only that section. An omitted `binder` is not `state: \"none\"`. If a game in the returned snapshot is live, the private cache max age is 60 seconds; otherwise it is 3600, capped at the seconds remaining until `packs.freePack.resetsAt` and/or `packs.nextDrop.at` when present, and also capped at 900 seconds when `walletCard` was requested. `include=binder` does not change that max age. A weak ETag ignores `updatedAt`, is already per URL, and changes when `binder.editedAt` or a wallet-card price changes; a matching `If-None-Match` returns 304 without a body.",
         "security": [
           {
             "bearerAuth": []
@@ -27224,7 +27357,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Comma-separated optional slices (`clubs`, `wallet`, `packs`). Pass `clubs` for up to six favorite or followed clubs (with live `lastPlay` and `squadLabel`), `wallet` for the fan’s D-Sports Cash balance, and `packs` for unopened pack count, free-pack daily cap status, and `nextDropAt`. Omitted when not requested or when an optional slice read fails."
+            "description": "Comma-separated optional slices (`clubs`, `wallet`, `packs`, `walletCard`, `binder`). Pass `clubs` for up to six favorite or followed clubs (with live `lastPlay` and `squadLabel`), `wallet` for the fan’s D-Sports Cash balance, `packs` for the sealed pack count, free-pack daily cap status, and next drop, `walletCard` for the active wallet's ETH balance and counts, and `binder` for the home-widget favourite (`state: \"none\"` or `state: \"set\"`). A slice is omitted when not requested or when that read fails. `walletCard` is JSON null when no usable wallet address was supplied. `binder` does not change Cache-Control max-age."
           },
           {
             "name": "clubIds",
@@ -27233,7 +27366,16 @@
             "schema": {
               "type": "string"
             },
-            "description": "Optional comma-separated or repeated club IDs or slugs (up to 20 distinct nonblank values). Omitted or blank-only values leave the snapshot unfiltered. Only the fan’s favorite or followed clubs can match. A nonblank filter with no matches gives null `hqLive` and an empty `clubs` array if requested. Limits club-specific candidates for `packs.nextDropAt`; platform-wide scheduled drops remain eligible. Does not filter rank, wallet, unopened count, or free-pack allowance."
+            "description": "Optional comma-separated or repeated club IDs or slugs (up to 20 distinct nonblank values). Omitted or blank-only values leave the snapshot unfiltered. Only the fan’s favorite or followed clubs can match. A nonblank filter with no matches gives null `hqLive` and an empty `clubs` array if requested. Limits club-specific candidates for `packs.nextDrop`; platform-wide scheduled drops remain eligible. Does not filter rank, wallet, sealed pack count, or free-pack allowance."
+          },
+          {
+            "name": "walletAddress",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional active wallet address (`0x` plus 40 hex digits, case-insensitive). An owned address selects `walletCard` even when that wallet is hidden and scopes `packs.unopenedCount` and `walletCard.sealedPackCount` to it. Blank values are ignored. A present but malformed or unowned address returns `walletCard: null` and `unopenedCount: 0` with no other wallet substituted. Omitting it keeps `unopenedCount` fan-wide and returns `walletCard: null` when that slice is requested."
           },
           {
             "name": "If-None-Match",
@@ -27253,7 +27395,7 @@
                 "schema": {
                   "type": "string",
                   "pattern": "^private, max-age=(?:0|[1-9][0-9]*)$",
-                  "description": "private, max-age=60 when the returned HQ Live card or an included club game is live, otherwise private, max-age=3600. When packs.freePack.resetsAt or packs.nextDropAt is present, max-age cannot exceed the seconds remaining until the earliest boundary."
+                  "description": "private, max-age=60 when the returned HQ Live card or an included club game is live, otherwise private, max-age=3600. When packs.freePack.resetsAt or packs.nextDrop.at is present, max-age cannot exceed the seconds remaining until the earliest boundary. Requesting walletCard also caps max-age at 900 seconds."
                 }
               },
               "ETag": {
@@ -27284,7 +27426,7 @@
                 "schema": {
                   "type": "string",
                   "pattern": "^private, max-age=(?:0|[1-9][0-9]*)$",
-                  "description": "Recalculated for this revalidation: private, max-age=60 when the current HQ Live card or an included club game is live, otherwise private, max-age=3600. When packs.freePack.resetsAt or packs.nextDropAt is present, max-age cannot exceed the seconds remaining until the earliest boundary."
+                  "description": "Recalculated for this revalidation: private, max-age=60 when the current HQ Live card or an included club game is live, otherwise private, max-age=3600. When packs.freePack.resetsAt or packs.nextDrop.at is present, max-age cannot exceed the seconds remaining until the earliest boundary. Requesting walletCard also caps max-age at 900 seconds."
                 }
               },
               "ETag": {
@@ -35664,7 +35806,10 @@
           "teamId",
           "limit",
           "used",
-          "remaining"
+          "remaining",
+          "slug",
+          "name",
+          "logo"
         ],
         "properties": {
           "teamId": {
@@ -35685,6 +35830,129 @@
             "type": "integer",
             "minimum": 0,
             "description": "Remaining free packs for this club in the current UTC day (`max(0, limit - used)`)."
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Club slug, or null when the team row could not be read. Clamped to 48 characters."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Club name, or null when the team row could not be read. Clamped to 48 characters."
+          },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Raster crest URL, or null when none is usable. SVG URLs are not returned."
+          }
+        }
+      },
+      "WidgetNextDropSnapshot": {
+        "type": "object",
+        "required": [
+          "title",
+          "at"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 48,
+            "description": "Linked pack name, otherwise the releasing pack name, otherwise the schedule title, clamped to 48 characters."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp of the next drop. This is the only next-drop time on the snapshot."
+          }
+        }
+      },
+      "WidgetWalletCardSnapshot": {
+        "type": "object",
+        "required": [
+          "walletId",
+          "address",
+          "label",
+          "position",
+          "ethBalance",
+          "usdValue",
+          "ethPriceUsd",
+          "change24hPercent",
+          "cardCount",
+          "sealedPackCount",
+          "updatedAt"
+        ],
+        "properties": {
+          "walletId": {
+            "type": "string",
+            "description": "Wallet row id the numbers belong to."
+          },
+          "address": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]{40}$",
+            "description": "Lower-case 0x address. The widget shortens it."
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40,
+            "description": "Fan-set wallet name, or null when unset. Widgets render Wallet {n} from position."
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based place among visible wallets (sortOrder, createdAt, id)."
+          },
+          "ethBalance": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "ETH balance rounded to 6 decimals, or null when the RPC read failed."
+          },
+          "usdValue": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "USD value of the ETH balance, or null when the balance or price is missing."
+          },
+          "ethPriceUsd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "ETH price in USD, or null when the quote failed."
+          },
+          "change24hPercent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Signed 24 hour ETH price change in percent, or null when unknown."
+          },
+          "cardCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Cards on this wallet (getWalletHoldings.cardCount)."
+          },
+          "sealedPackCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Sealed packs on this wallet (openedAt null, status pending or completed, not listed for sale). Not getWalletHoldings.unopenedPackCount."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Read stamp, excluded from the weak ETag."
           }
         }
       },
@@ -35693,14 +35961,14 @@
         "required": [
           "unopenedCount",
           "freePack",
-          "nextDropAt",
+          "nextDrop",
           "updatedAt"
         ],
         "properties": {
           "unopenedCount": {
             "type": "integer",
             "minimum": 0,
-            "description": "Count of unopened `PackPurchase` rows (`openedAt` null and status in `pending`, `processing`, `completed`)."
+            "description": "Sealed packs: openedAt null, status pending or completed (processing excluded), and not listed for sale (lockedBy listing:). Scoped to walletAddress when that address is owned; 0 when the address is present but unusable; fan-wide when the address is omitted."
           },
           "freePack": {
             "type": [
@@ -35739,13 +36007,16 @@
             },
             "description": "Active free-pack daily cap summary, or null when no club currently has an active free pack."
           },
-          "nextDropAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "Earliest eligible future timestamp (ISO 8601) across scheduled drops not linked to internal-only packs and public active pack releases that do not expire at or before release. With `clubIds`, includes matching club-specific drops and releases and any platform-wide scheduled drops. Null if no eligible timestamp is available."
+          "nextDrop": {
+            "description": "Titled next drop, or null when none is scheduled. `at` is the earliest eligible future timestamp across scheduled drops not linked to internal-only packs and public active pack releases that do not expire at or before release. With `clubIds`, includes matching club-specific drops and releases and any platform-wide scheduled drops.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WidgetNextDropSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "updatedAt": {
             "type": "string",
@@ -35753,6 +36024,104 @@
             "description": "Packs slice read timestamp (excluded from weak ETag)."
           }
         }
+      },
+      "WidgetBinderSnapshot": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "state",
+              "updatedAt"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "none",
+                "description": "No pick, a cleared pointer, a foreign id, or a deleted binder. There is no default-binder fallback."
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Read stamp (excluded from the weak ETag)."
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "state",
+              "id",
+              "name",
+              "cardCount",
+              "hasPin",
+              "coverImage",
+              "editedAt",
+              "sport",
+              "deepLink",
+              "appDeepLink",
+              "updatedAt"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "set"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 48,
+                "description": "Binder name clamped to 48 UTF-16 code units."
+              },
+              "cardCount": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Sum of pocket quantities. Null when the binder has a PIN; the count is not read."
+              },
+              "hasPin": {
+                "type": "boolean"
+              },
+              "coverImage": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Full HTTPS cover URL, or null for mock-cover, http, and other schemes. When the full URL would push the slice over 1024 UTF-8 bytes, this is null rather than a truncated URL. Sport and then name are shortened only after the cover is dropped."
+              },
+              "editedAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Binder.updatedAt. A cover or name edit changes the weak ETag. Not named updatedAt, which the ETag omits."
+              },
+              "sport": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "deepLink": {
+                "type": "string",
+                "description": "Relative path /binder/{id}."
+              },
+              "appDeepLink": {
+                "type": "string",
+                "description": "Native link engagenative://binder/{id}."
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Read stamp (excluded from the weak ETag)."
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "description": "Present only with include=binder when the binder read succeeds. Omitted on read failure, which is not state none. No source field."
       },
       "PackDropSchedule": {
         "type": "object",
@@ -35813,6 +36182,68 @@
           }
         }
       },
+      "WidgetPresentationHint": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "description": "Server presentation hint. Clients with a schema version below `m` ignore the whole block. Unknown variant ids are rejected.",
+        "properties": {
+          "v": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "packs"
+            ],
+            "properties": {
+              "packs": {
+                "type": "string",
+                "enum": [
+                  "countdown",
+                  "drop"
+                ],
+                "description": "Packs widget variant the app already knows how to draw."
+              }
+            }
+          },
+          "c": {
+            "type": "object",
+            "maxProperties": 3,
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "description": "Copy overrides keyed to existing native string keys. At most 3 entries. Values are at most 32 characters."
+          },
+          "p": {
+            "type": "array",
+            "maxItems": 7,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "rankOrPoints",
+                "hqLive",
+                "clubs",
+                "wallet",
+                "packs",
+                "walletCard",
+                "binder"
+              ]
+            },
+            "description": "Widgets that show a promo badge."
+          },
+          "m": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minimum client schema version. A lower client ignores the whole block."
+          }
+        }
+      },
       "WidgetSnapshotSuccess": {
         "type": "object",
         "required": [
@@ -35827,10 +36258,16 @@
           "data": {
             "type": "object",
             "required": [
+              "v",
               "rankOrPoints",
               "hqLive"
             ],
             "properties": {
+              "v": {
+                "type": "integer",
+                "const": 1,
+                "description": "Snapshot payload version. Counted in the 1024-byte response budget."
+              },
               "rankOrPoints": {
                 "type": "object",
                 "required": [
@@ -35953,6 +36390,25 @@
               "packs": {
                 "$ref": "#/components/schemas/WidgetPacksSnapshot",
                 "description": "Present only with `include=packs` when the packs read succeeds. Omitted on read failure so clients keep last-good state."
+              },
+              "walletCard": {
+                "description": "Present with `include=walletCard` when the read succeeds. Null when walletAddress is missing, malformed, or not owned by the fan. Omitted when the read throws.",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/WidgetWalletCardSnapshot"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "binder": {
+                "$ref": "#/components/schemas/WidgetBinderSnapshot",
+                "description": "Present only with `include=binder` when the binder read succeeds. `state` is `none` or `set`. Omitted on read failure so clients keep last-good state. Does not change Cache-Control max-age."
+              },
+              "h": {
+                "$ref": "#/components/schemas/WidgetPresentationHint",
+                "description": "Optional presentation hints. Omitted when empty, and dropped (copy overrides, then promo badges, then the whole block) when the success body would exceed 1024 UTF-8 bytes. Never removes data slices. Does not change max-age."
               }
             }
           }
