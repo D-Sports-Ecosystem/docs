@@ -47,7 +47,7 @@ Team Management uses the same `SubmissionWorkspace` creator and editor for new a
 
 ## Pack drop schedules
 
-Use `GET /api/admin/packs/drops` to list schedules and `POST /api/admin/packs/drops` to create one. Update or cancel a schedule with `PATCH /api/admin/packs/drops/{id}`; remove it with `DELETE` on the same path. Team access limits club-specific schedules, and only platform admins and superadmins can manage platform-wide schedules. Eligible future scheduled drops can populate [`packs.nextDropAt`](/repositories/d-sports-api/platform-infra/behavior#widget-snapshot).
+Use `GET /api/admin/packs/drops` to list schedules and `POST /api/admin/packs/drops` to create one. Update or cancel a schedule with `PATCH /api/admin/packs/drops/{id}`; remove it with `DELETE` on the same path. Team access limits club-specific schedules, and only platform admins and superadmins can manage platform-wide schedules. Eligible future scheduled drops can populate [`packs.nextDrop.at`](/repositories/d-sports-api/platform-infra/behavior#widget-snapshot).
 
 ## Scheduled social post alt text
 

@@ -50,7 +50,7 @@ Route documentation status uses:
 | `/api/me/starred-teams`, `/api/me/starred-teams/{teamId}` | Publish | HQ bookmarks. Not follows. 50-club cap. |
 | `/api/teams/{id}/join`, `/api/user/teams` | Publish | Leaderboard join/leave vs social follow. Returns `{ joinedTeamIds, followedTeamIds }`. |
 | `/api/teams/{id}/roster` | Publish | Public real-player roster for the lineup builder. |
-| `/api/user/settings` | Publish | Authenticated settings SoT, including per-channel notify flags. |
+| `/api/user/settings` | Publish | Authenticated settings SoT, including per-channel notify flags and the home-widget favourite binder pointer. |
 | `/api/locker-room/posts/draft`, `/{id}/like`, `/{id}/poll/vote` | Publish | Composer draft, additive likes, and poll votes. |
 | `/api/events/*` | Publish | Game Center schedule, realtime discovery, detail, stats, player-stats, plays, lineup, top-performer, win-probability, chat, mute, presence, ratings, live-activity. |
 | `/api/discovery/teams`, `/api/discovery/fans` | Publish | Suggested teams (public) and fans (authenticated). |
@@ -74,7 +74,7 @@ Route documentation status uses:
 | `/api/games/live/start`, `/api/games/live/{sessionId}/end` | Publish with redaction | Team-manager start/end. Document RBAC only. |
 | `/api/games/pick-em/players` | Publish | Leftover roster helper. Engine Pick'em does not use this path. |
 | `/api/games/daily-spin/reward` | Publish | Deprecated compat adapter in OpenAPI. New clients use `POST /api/games/daily-spin/spin`. |
-| `/api/binders*` | Publish | Digital Binder CRUD, card assign/order, transfer, PIN verification, owner-only share management, and a signed-in read-only view by share token. The live verify-pin response includes the proof token for `x-binder-pin-token`; the OpenAPI verify-pin description still says `{ granted }` only. |
+| `/api/binders*` | Publish | Digital Binder CRUD, card assign/order, transfer, PIN verification, home-widget favourite pin/clear, owner-only share management, and a signed-in read-only view by share token. The live verify-pin response includes the proof token for `x-binder-pin-token`; the OpenAPI verify-pin description still says `{ granted }` only. |
 | `/api/v1/cards/{id}/provenance` | Publish | Public ownership / sale / mint history. |
 | `/api/v1/marketplace/*` | Publish | Expanded catch-all. Native `listings/mine` aliases `me/listings`. Create requires `x-listing-pin-token`. Pack listing can return `409 PACK_NOT_LISTABLE` or `PACK_ALREADY_OPENED`. See [Commerce](/api-reference/domains/commerce). |
 | `POST /api/v1/ai/writing-assist` | Publish | Authenticated cloud writing assist (`mode: "rewrite"` at 30/hr, `mode: "smart_replies"` at 60/hr; 8 KiB body cap; `AI_FEATURES_ENABLED` + `AI_WRITING_ENABLED` default off; locale lock; `422 AI_CONTENT_BLOCKED` on `rewrite` safety blocks, `200 { replies: [] }` on `smart_replies` safety blocks). |
@@ -102,7 +102,7 @@ Route documentation status uses:
 | `/api/wallets/link-external`, `/link-challenge`, `/reset-pin`, `/{address}/attestation` | Publish | Wallet link/reset helpers. Attestation path value is the wallet database id. |
 | `/api/health`, `/api/mobile/version`, `/api/mobile/wallet-callback` | Publish | Liveness and mobile helpers. |
 | `POST /api/v1/passes/google-wallet` | Publish | Authenticated Google Wallet pass issuance, pre-release restricted to superadmin/dev. |
-| `GET /api/v1/widgets/snapshot` | Shipped | Clerk or scoped widget bearer; optional clubs, wallet, and packs; club filtering; conditional caching capped at the next free-pack reset or pack drop. |
+| `GET /api/v1/widgets/snapshot` | Shipped | Clerk or scoped widget bearer; optional clubs, wallet, packs, wallet-card, and binder slices; club and owned-wallet filtering; conditional caching capped at the next free-pack reset, pack drop, or wallet-card refresh. |
 | `POST /api/v1/widgets/token`, `DELETE /api/v1/widgets/token` | Publish | Issue with Clerk; revoke with Clerk or the presented widget bearer. |
 | `GET /.well-known/assetlinks.json` | Publish | Public Digital Asset Links statement; documented in the platform guide. |
 | `/api/news*`, `/api/pins`, `/api/prompts`, `/api/commerce` | Publish | Public CMS/commerce reads. |
