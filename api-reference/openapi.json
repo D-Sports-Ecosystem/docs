@@ -12797,8 +12797,10 @@
                     "example": 120
                   },
                   "widgetBinderId": {
-                    "type": "string",
-                    "nullable": true,
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "description": "Home-widget favourite binder (#1282). A string stores that owned binder. Null clears the pointer. Omitted leaves it. Blank or non-string is 400 INVALID_WIDGET_BINDER. Unknown and foreign ids are 404 BINDER_NOT_FOUND. Same pointer and the same rate-limit and ownership helper as PUT/DELETE /api/binders/{id}/widget-favorite. The pointer commits with the rest of this settings write, so a later failure does not leave the pick saved."
                   },
                   "marketingEmailOptIn": {
