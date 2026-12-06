@@ -47,12 +47,12 @@ See [Android integration contracts](/repositories/d-sports-engage-native/integra
 | Endpoint | Contract |
 | --- | --- |
 | `POST /api/v1/widgets/token` | With a Clerk session, send `deviceId` (a stable per-install ID) and `platform` (`android` or `ios`). A `201` returns an opaque `wgt_` bearer and expiry once. Issuing again replaces that installation’s token. |
-| `GET /api/v1/widgets/snapshot` | Use a Clerk session or send a widget bearer. Returns global rank, Fan Rep, and HQ Live. Add `?include=clubs,wallet,packs` for club games with live details, the D-Sports Cash balance, and pack inventory, free-pack allowance, and next-drop timing. Request only the slices you need. |
+| `GET /api/v1/widgets/snapshot` | Use a Clerk session or send a widget bearer. Returns global rank, Fan Rep, and HQ Live with payload version `data.v: 1`; optional presentation hints may appear under `data.h`. Add `?include=clubs,wallet,packs,walletCard,binder` for club games with live details, the D-Sports Cash balance, pack inventory/free-pack allowance/next drop, the selected wallet card, and the home-widget binder. Request only the slices you need. |
 | `DELETE /api/v1/widgets/token` | Present the widget bearer to revoke itself, or use a Clerk session with the device ID in the query or JSON body. |
 
-Use `clubIds` with up to 20 comma-separated or repeated club IDs or slugs to limit HQ Live, returned club rows and club-specific drop candidates to your favorite or followed clubs. Platform-wide scheduled drops are still eligible.
+Use `clubIds` with up to 20 comma-separated or repeated club IDs or slugs to limit HQ Live, returned club rows and club-specific drop candidates to your favorite or followed clubs. Platform-wide scheduled drops are still eligible. Use `walletAddress` with an owned 0x address to select `walletCard` and scope the sealed-pack count; a missing, malformed, or unowned address never substitutes another wallet.
 
-Keep the widget bearer in secure device storage. Revalidate the same user’s snapshot and query by sending the returned weak `ETag` in `If-None-Match`. A `304` has no response body; keep the cached snapshot and use the new cache headers. The earliest returned free-pack reset or next drop can shorten the cache lifetime. See [widget snapshot behavior](/repositories/d-sports-api/platform-infra/behavior#widget-snapshot) for field details, optional read failures, and cache rules.
+Keep the widget bearer in secure device storage. Revalidate the same user’s snapshot and query by sending the returned weak `ETag` in `If-None-Match`. A `304` has no response body; keep the cached snapshot and use the new cache headers. The earliest returned free-pack reset or next drop can shorten the cache lifetime, and requesting `walletCard` caps it at 15 minutes. See [widget snapshot behavior](/repositories/d-sports-api/platform-infra/behavior#widget-snapshot) for field details, optional read failures, and cache rules.
 
 ## Deep-dive documentation
 
