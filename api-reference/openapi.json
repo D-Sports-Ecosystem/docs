@@ -13456,7 +13456,8 @@
                           "description": "Rarity front the app renders for this card; null when no publish audit proves one.",
                           "required": [
                             "key",
-                            "version"
+                            "version",
+                            "foil"
                           ],
                           "properties": {
                             "key": {
@@ -13464,6 +13465,10 @@
                             },
                             "version": {
                               "type": "integer"
+                            },
+                            "foil": {
+                              "type": "boolean",
+                              "description": "True when the image was rendered from a bundle with a baked foil layer; the app skips its live holo."
                             }
                           }
                         },
@@ -34660,7 +34665,8 @@
         "description": "Render template that produced the card image currently being served.",
         "required": [
           "key",
-          "version"
+          "version",
+          "foil"
         ],
         "properties": {
           "key": {
@@ -34669,6 +34675,10 @@
           "version": {
             "type": "integer",
             "minimum": 1
+          },
+          "foil": {
+            "type": "boolean",
+            "description": "True when the image was rendered from a bundle with a baked foil layer; the app skips its live holo."
           }
         }
       },
