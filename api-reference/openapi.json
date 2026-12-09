@@ -8892,7 +8892,7 @@
           "Teams"
         ],
         "summary": "Get team roster",
-        "description": "Public real-player roster for the lineup builder. { rosterVerifiedByClubAt: ISO-8601 | null, players: [{ id, name, jersey, position, role, duty, photo? }] }. rosterVerifiedByClubAt is null until a club admin confirms the roster. `photo` is omitted when the player has no art. `availability?` ({ status: out|day-to-day|injured-reserve|suspended|questionable, detail?, expectedReturn?, updatedAt? }) is a player-level field, omitted entirely when the player is available. ?season= is accepted and echoed; the roster is a DB snapshot with no season axis, so every season reads the same list. 404 if team is missing.",
+        "description": "Public real-player roster for the lineup builder. { rosterVerifiedByClubAt: ISO-8601 | null, rosterSyncedAt: ISO-8601 | null, seasonScope: \"current\", players: [{ id, name, jersey, position, role, duty, photo? }], season? }. rosterVerifiedByClubAt is null until a club admin confirms the roster. rosterSyncedAt is the newest updatedAt among active rows whose vendorProvider is nhl, hockeytech, or liiga and which a club does not own (`rosterProvenance` and `vendorProvider` are not `club`). It is null when the club has no such row. A club edit drops that row from the set, so the time can fall back to an older vendor row or to null. It does not move forward to the edit. seasonScope is always \"current\". `photo` is omitted when the player has no art. `availability?` ({ status: out|day-to-day|injured-reserve|suspended|questionable, detail?, expectedReturn?, updatedAt? }) is a player-level field, omitted entirely when the player is available. ?season= is accepted and echoed; a past season still returns the current squad. 404 if team is missing.",
         "parameters": [
           {
             "name": "id",
@@ -8906,7 +8906,7 @@
             "name": "season",
             "in": "query",
             "required": false,
-            "description": "Season start year (2026 = 2026-27). Accepted and echoed; the roster has no season axis.",
+            "description": "Season start year (2026 = 2026-27). Accepted and echoed. A past season still returns the current squad.",
             "schema": {
               "type": "integer",
               "minimum": 2000,
@@ -8917,7 +8917,7 @@
         "security": [],
         "responses": {
           "200": {
-            "description": "{ success, data: { rosterVerifiedByClubAt, players, season? } }"
+            "description": "{ success, data: { rosterVerifiedByClubAt, rosterSyncedAt, seasonScope, players, season? } }"
           },
           "400": {
             "description": "Invalid season"

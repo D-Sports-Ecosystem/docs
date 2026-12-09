@@ -54,7 +54,7 @@ A widget credential is issued once for an installation and expires after 90 days
 
 ## Android Live Update tone
 
-The Android push payload adds `live_notification.event_updates.semanticTone` without changing the game status or the iOS payload. The first matching rule wins:
+The Android push payload uses away-first score copy (`AWAY n – n HOME`) and an `away @ home` heading. `live_notification.event_updates` adds server-authored display keys: `periodLabel` (short display period), `clockLabel` (a live playing-period clock, otherwise null), and the windowed event keys `eventText`, `eventSide`, and `eventKind`. Those three keys are sent together as values or explicit nulls: scorer/assist names when the newest same-period play is current and named, `home`/`away` when the vendor side can be oriented, and `goal`/`penalty`/`other`. They are additive; `status`, `period`, `statusLine`, and `lastPlay` keep their existing meanings. `semanticTone` is likewise additive and does not change the game status or the iOS payload. The first matching rule wins:
 
 | Tone | When the backend sends it |
 | --- | --- |

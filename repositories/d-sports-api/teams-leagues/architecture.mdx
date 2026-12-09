@@ -20,7 +20,7 @@ Canonical sync processing is split into coordinated backend services:
 - Public `GET /api/config/sports` is derived from `League.sport`. Team `sport` is never null (`"other"` when unknown).
 - Leaderboard join (`/api/teams/{id}/join`) is a separate write from social `TeamFollow`.
 - HQ stars (`app/api/me/starred-teams`) are a third write. They do not create `TeamFollow` or a leaderboard entry. `GET /api/teams/{id}` (`app/api/teams/[id]/route.ts`) is the public id-or-slug read.
-- Public `GET /api/teams/{id}/roster` reads `Player` rows (`isActive: true`) and maps position to sport-aware `role` / `duty`. Editorial snapshots live in `leagues/teams/rosters.json`.
+- Public `GET /api/teams/{id}/roster` reads `Player` rows (`isActive: true`) and maps position to sport-aware `role` / `duty`. It returns `seasonScope: "current"` because the roster has no per-season axis, plus `rosterSyncedAt` from active vendor rows a club does not own. Editorial snapshots live in `leagues/teams/rosters.json`; the twice-daily vendor roster sync fills validated photos and available bio fields without overwriting club-controlled art.
 
 ## Short club name
 

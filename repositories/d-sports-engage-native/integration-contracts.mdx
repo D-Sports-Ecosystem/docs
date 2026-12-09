@@ -61,7 +61,7 @@ The app does not send [`sourceLocale`](/api-reference/domains/social-locker-room
 - `POST/DELETE /api/teams/{id}/join` is leaderboard membership only. Both are idempotent.
 - HQ stars are bookmarks, not follows. `GET /api/me/starred-teams` lists them. `PUT` and `DELETE /api/me/starred-teams/{teamId}` star and unstar. Optional `PUT` body `{ slug?, name?, logo? }` stores a display snapshot. A new star past 50 clubs returns `409 STARRED_TEAMS_LIMIT`. `POST /api/me/starred-teams` is the one-time additive merge (`skipped` and `rejected`, not a hard failure).
 - `GET /api/user/teams` returns `{ joinedTeamIds, followedTeamIds }`.
-- `GET /api/teams/{id}/roster` is public and returns `{ players }` for the formation builder. Read optional `photo` and `availability` on each player. `availability` is omitted when the player is available.
+- `GET /api/teams/{id}/roster` is public and returns `{ players }` for the formation builder. Read optional `photo` and `availability` on each player. `availability` is omitted when the player is available. The payload also carries `rosterSyncedAt` (newest active vendor-row sync stamp, excluding club-owned rows, or null) and `seasonScope: "current"`; `season` is only echoed and does not select a historical roster.
 - League metadata and branding come from `/api/leagues`.
 - `GET /api/leagues/{leagueId}/standings` is public HQ standings. `leagueId` is the Prisma id or slug. The response is `{ rows, tiebreakRules, tables }`. `rows` is one team each. `tables` lists every remaining scope. Empty `rows` mean the league cannot be scored honestly.
 - Call `GET /api/teams/{id}/head-to-head?opponentId=` for the public series. You get `{ record, meetings }` for the five most recent decided meetings. Omit `opponentId`, or send the same id as `{id}`, and you get `400`.
@@ -328,6 +328,8 @@ The local `hq_live` snapshot can include a JS-mirrored `follows` array (`id`, `s
 Without the mirror, saved pins stay in placement settings, but a game with a known slug only matches if that slug is itself a saved pin. A game without a slug is not filtered out.
 
 ### Live Update tone
+
+Read Android Live Update pushes as server-authored extras, not as replacement game state. The copy is away-first with an `away @ home` heading. `live_notification.event_updates` can add `periodLabel`, `clockLabel`, and the windowed event triple `eventText` / `eventSide` / `eventKind`; the triple arrives together, with explicit nulls when there is no current named play, no oriented side, or no current event. Use `status`, `period`, `statusLine`, and `lastPlay` for existing state semantics.
 
 Read the optional `live_notification.event_updates.semanticTone` on Android Live Update pushes as an Android 17 ProgressStyle color hint. See the [backend tone mapping](/repositories/d-sports-api/platform-infra/behavior#android-live-update-tone) for the four values. Keep using the actual game status for game state. If the hint is absent or unsupported, keep the existing styling.
 
