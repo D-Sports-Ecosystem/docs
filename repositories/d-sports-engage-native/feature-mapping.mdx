@@ -12,6 +12,7 @@ description: "Native feature coverage and parity mapping against backend/PWA beh
 - Wallet screens consume balances, token data, and PIN-gated custodial flows from backend APIs.
 - Sends use server-side `sign-transaction`, not on-device private-key signing.
 - Pack browsing, purchase, and open flows use backend-driven states and inventory refresh behavior. Start a pack purchase with `POST /api/packs/{id}/purchase`. Do not call `PUT` on that path (`410 GONE`). Confirm crypto checkout with `POST /api/checkout/crypto/verify`.
+- Pack opening reads `cardTemplate.foil`: a v2 Legendary or Mythic front with `foil: true` already includes its foil layer, so the scene does not add the live holo effect. Other tier 3+ fronts keep that effect at mid/high quality, and a host-supplied finish still wins.
 - Odds-disclosure surfaces read backend-provided probability payloads.
 
 ## Native review requests
