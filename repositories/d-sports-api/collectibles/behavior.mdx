@@ -20,6 +20,7 @@ icon: "list-checks"
 - `GET /api/collectible-sets`, `POST /api/collectible-sets/[setId]/trade-in`, `POST /api/collectible-sets/[setId]/redeem`
 - `GET /api/v1/collectibles/[id]`
 - `POST /api/binders/[id]/verify-pin`
+- `PUT/DELETE /api/binders/{id}/widget-favorite`
 - `GET/POST/DELETE /api/binders/{id}/share`
 - `GET /api/binders/shared/{token}`
 - `GET /api/v1/cards/[id]/provenance`
@@ -35,6 +36,7 @@ icon: "list-checks"
 - Featured collectibles expose a public showcase; authenticated replace is capped at 12 slots.
 - Binder routes (`/api/binders*`) are in the generated OpenAPI. Cover upload is `POST /api/upload/binder-cover`.
 - The owner-only `GET /api/binders/[id]` returns `403 PIN_REQUIRED` and metadata only for PIN-protected Binders without valid `x-binder-pin-token` proof from verify-pin.
+- `PUT /api/binders/{id}/widget-favorite` stores the home-widget favourite after ownership validation without requiring the Binder PIN. `DELETE` clears it only while the pointer still names that binder. Unknown and foreign ids return `404 BINDER_NOT_FOUND`; `PATCH /api/user/settings` writes the same pointer through `widgetBinderId`.
 - Owners explicitly enable or revoke sharing. Creating or revealing a link for a PIN-protected Binder requires PIN proof; revoking does not. Signed-in viewers with an active link can read an owner's shared shelves without the PIN, unless a block exists in either direction. Wallet address, PIN state, and listing/offer locks are not exposed. See the [share link contract](/api-reference/domains/collectibles#read-only-binder-share-links).
 - `GET /api/v1/cards/[id]/provenance` is public and returns `{ card, currentOwners, transfers, mints }`.
 - `GET /api/v1/collectibles/[id]` is the context-free card read behind shared card links. It accepts a CUID or unique slug, uses `team` only to disambiguate a shared slug, hides drafts behind the same `404` as misses, and adds a signed-in `viewer` block without exposing admin/render internals.

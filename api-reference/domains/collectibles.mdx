@@ -42,10 +42,15 @@ Each member carries the card name, art, rarity, `owned`, and `quantity`, ordered
 - `PUT /api/binders/{id}/card-order` — persist display order
 - `POST /api/binders/{id}/transfer-card` — move a card to another binder
 - `POST /api/binders/{id}/verify-pin` — binder PIN (not the wallet PIN and not `POST /api/v1/user/verify-pin`)
+- `PUT/DELETE /api/binders/{id}/widget-favorite` — set or clear the home-widget favourite binder
 - `GET/POST/DELETE /api/binders/{id}/share` — owner-only share state, enable, revoke
 - `GET /api/binders/shared/{token}` — read-only view for signed-in fans with an active link
 
 Cover upload is `POST /api/upload/binder-cover`. Binder-cover library is `GET /api/user/binder-covers`.
+
+### Home-widget favourite binder
+
+`PUT /api/binders/{id}/widget-favorite` stores that owned binder as the home-widget favourite (`UserSettings.widgetBinderId`). `DELETE` clears the pointer only when it still names the same binder; clearing a different or already-unset pick returns the unchanged pointer. Unknown and foreign ids return `404 BINDER_NOT_FOUND`, and no Binder PIN is required. The same pointer can be written with `widgetBinderId` in `PATCH /api/user/settings`. There is no default-binder fallback when none is picked.
 
 ### Binder PIN gate
 
