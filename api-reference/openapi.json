@@ -26541,10 +26541,10 @@
                 "true",
                 "false"
               ],
-              "description": "Allows designs that require a transparent source for a collectible target."
+              "description": "Selects the breakout card-front look for a transparent collectible source."
             },
             "required": false,
-            "description": "Allows designs that require a transparent source for a collectible target.",
+            "description": "Selects the breakout card-front look for a transparent collectible source.",
             "name": "sourceHasTransparency",
             "in": "query"
           }
@@ -34822,12 +34822,12 @@
           "cardFrontCollectibleId": {
             "type": "string",
             "minLength": 1,
-            "description": "Collectible id or team-scoped slug. Selects a v1 card-front template from the collectible's rarity.",
+            "description": "Collectible id or team-scoped slug. Selects a card-front design from the collectible's rarity and a look from sourceHasTransparency.",
             "pattern": "\\S"
           },
           "sourceHasTransparency": {
             "type": "boolean",
-            "description": "Set for transparent player cut-outs to allow Mythic Rays."
+            "description": "Set for transparent player cut-outs to select the design's breakout look."
           },
           "expectedTemplateKey": {
             "type": "string",
@@ -35185,7 +35185,7 @@
               },
               "recommendedTemplateId": {
                 "type": "string",
-                "description": "Recommended v1 card-front template for the latest collectible selection, when available."
+                "description": "Recommended card-front template for the latest collectible selection, when available."
               },
               "unavailableTemplateKeys": {
                 "type": "array",

@@ -24,7 +24,7 @@ This guide documents approved admin/team-management routes with behavior-level d
 - `/api/admin/players/{playerId}/availability` (platform admin; manual availability/injury. Null status clears back to available)
 - `GET/PATCH /api/admin/app-settings` (superadmin): account-switcher rollout switch and audit trail. Documented at the contract level only.
 - `GET/PUT /api/admin/game-alerts` (platform admin or superadmin): game-alert fan-out guard settings with audit logging. Documented at the contract level only.
-- `POST /api/admin/submissions` (team manager): render a card front for an existing collectible. Send `teamId`, `cardFrontCollectibleId` (id or team slug), `title`, and `idempotencyKey`, and omit `templateKey` and `templateVersion`; the API picks a v1 `card-front-*` template from the collectible's rarity. `sourceHasTransparency: true` (transparent player PNG) also allows the Mythic Rays template. The submissions contract is in `openapi/submissions.v1.json` in d-sports-api, with selected submission operations also included in this reference.
+- `POST /api/admin/submissions` (team manager): render a card front for an existing collectible. Send `teamId`, `cardFrontCollectibleId` (id or team slug), `title`, and `idempotencyKey`, and omit `templateKey` and `templateVersion`; the API picks a v2 card-front design from the collectible's rarity. `sourceHasTransparency: true` (transparent player PNG) selects that design's break-out look. The submissions contract is in `openapi/submissions.v1.json` in d-sports-api, with selected submission operations also included in this reference.
 - Additional team-manager surfaces exist under `/api/admin/*` (entities, mint lock, pins, analytics period). Document RBAC only; redact ops internals.
 
 ## App settings and game-alert guards
@@ -35,7 +35,7 @@ This guide documents approved admin/team-management routes with behavior-level d
 
 ## Submission workflow
 
-V2 card-front layouts and example images exist, but the v2 templates are not registered or offered in the submission picker. New card-front submissions still select v1.
+V2 card-front selection is the submission-flow behavior: ten rarity designs, each with a window and break-out look. Before the v2 templates are seeded in an environment, draft creation returns `404`; existing v1 drafts still submit, render, and publish. Submit and re-render inspect the actual source photo and switch the draft to the same design's other look when its transparency differs (`lookSwitchedFrom`); v1 drafts are never switched. Submit freezes the card data in `metadata.cardFront`, and a team without a usable logo renders without a crest (`crestMissing`).
 
 Team Management uses the same `SubmissionWorkspace` creator and editor for new and existing submissions. Open `/team-mgmt/{teamId}/submissions/new`, choose a saved pack, collectible, or team-default target, and preview a design before creating a draft. **Render new front** in the collectible editor opens this creator with the collectible selected; it no longer creates a draft immediately.
 
