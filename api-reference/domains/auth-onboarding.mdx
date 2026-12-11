@@ -21,6 +21,10 @@ Favorite teams on the user profile are capped at **5**. `d-sports` and `house-of
 
 `POST /api/user/onboarding` returns `{ completed, freePackId }`. `freePackId` is the granted `PackPurchase.id`, or `null` if the grant degraded.
 
+## Binder widget favourite
+
+Authenticated `GET /api/user/settings` returns `data.widgetBinder: { binderId, binder: { id, name } | null }` for the home-widget favourite. Send `widgetBinderId` in `PATCH /api/user/settings` to store an owned binder, or `null` to clear it; omitting the field leaves the pointer unchanged. Blank or non-string values return `400 INVALID_WIDGET_BINDER`; unknown and foreign ids return `404 BINDER_NOT_FOUND`; no Binder PIN is required. `PUT` and `DELETE /api/binders/{id}/widget-favorite` write the same pointer through the same ownership helper.
+
 See generated endpoint pages in the Endpoints section for full request/response schemas.
 
 ## Logout and multiple sessions

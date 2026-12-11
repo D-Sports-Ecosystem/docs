@@ -42,10 +42,15 @@ Each member carries the card name, art, rarity, `owned`, and `quantity`, ordered
 - `PUT /api/binders/{id}/card-order` — persist display order
 - `POST /api/binders/{id}/transfer-card` — move a card to another binder
 - `POST /api/binders/{id}/verify-pin` — binder PIN (not the wallet PIN and not `POST /api/v1/user/verify-pin`)
+- `PUT/DELETE /api/binders/{id}/widget-favorite` — set or clear the home-widget favourite binder
 - `GET/POST/DELETE /api/binders/{id}/share` — owner-only share state, enable, revoke
 - `GET /api/binders/shared/{token}` — read-only view for signed-in fans with an active link
 
 Cover upload is `POST /api/upload/binder-cover`. Binder-cover library is `GET /api/user/binder-covers`.
+
+### Home-widget favourite binder
+
+`PUT /api/binders/{id}/widget-favorite` stores that owned binder as the home-widget favourite (`UserSettings.widgetBinderId`). `DELETE` clears the pointer only when it still names the same binder; clearing a different or already-unset pick returns the unchanged pointer. Unknown and foreign ids return `404 BINDER_NOT_FOUND`, and no Binder PIN is required. The same pointer can be written with `widgetBinderId` in `PATCH /api/user/settings`. There is no default-binder fallback when none is picked.
 
 ### Binder PIN gate
 
@@ -87,7 +92,7 @@ The optional `data.backdropColour` is `tier` for rarity colours or `neutral` for
 Cards from pack open, `GET /api/user/packs/opened`, `GET /api/user/collectibles`, and the owner and shared Binder reads (`GET /api/binders/{id}` and `GET /api/binders/shared/{token}`) include `finish` and `cardTemplate`.
 
 - `finish` is a card finish id, or `null` when the card has none.
-- `cardTemplate` is `{ key, version }` naming the render template behind the card's current image, for example `{ "key": "card-front-epic-holo", "version": 1 }`.
+- `cardTemplate` is `{ key, version, foil }` naming the render template behind the card's current image, for example `{ "key": "card-front-epic-holo", "version": 2, "foil": false }`. `foil` is true when the template bakes in the foil layer (the v2 Legendary and Mythic fronts), so clients do not stack a live holo effect on those images.
 - `cardTemplate` is `null` unless the image came from a published render that still matches the stored image. It is additive and read-only, with no allowlist or kill switch.
 
 ## Card provenance
