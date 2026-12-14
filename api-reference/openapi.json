@@ -9129,7 +9129,7 @@
           "Teams"
         ],
         "summary": "Get team player season stats",
-        "description": "Public. Per-player season rollup from the API-Sports event feed (league games only, friendlies excluded). derived = feed counts; effective = { ...derived, ...override } (gamesPlayed falls back to gamesCounted, points = effective goals + assists); overridden lists the override keys. id is a team id or slug. Edge-cached 60s. Sorted by effective points, goals, name.",
+        "description": "Public. Per-player season rollup: vendor numbers (NHL/HockeyTech/Liiga sync) are served when present, falling back to the API-Sports event rollup (league games only, friendlies excluded). derived = served-row counts; effective = { ...derived, ...override } (gamesPlayed falls back to the row's per-player GP, then gamesCounted, points = effective goals + assists); overridden lists the override keys. id is a team id or slug. Edge-cached 60s. Sorted by effective points, goals, name.",
         "parameters": [
           {
             "name": "id",
@@ -22036,7 +22036,7 @@
           "Players"
         ],
         "summary": "Get one player for the native detail screen",
-        "description": "Signed-in player detail. season is an optional start year (2000–2100) and defaults to the current hockey season. Inactive players return 200 with isActive false. Unknown ids return 404. The payload has no vendor id, roster column, or tier. Limited to 60 requests per 60s per fan (players.get). A limiter outage fails closed (503). A bad season is 400 and does not consume the limiter.",
+        "description": "Signed-in player detail. season is an optional start year (2000–2100) and defaults to the current hockey season. Inactive players return 200 with isActive false. Unknown ids return 404. The payload has no vendor id, roster column, or tier. Limited to 60 requests per 60s per fan (players.get). A limiter outage fails closed (503). A bad season is 400 and does not consume the limiter. career is a league-only regular-season line (labelled by league) or null until a real vendor sync has written it: null means unsynced, never 0; a real 0 stays 0. seasonStats serves vendor numbers when present, falling back to the API-Sports event rollup, and carries a goalie block on vendor goalie rows.",
         "security": [
           {
             "bearerAuth": []
@@ -22274,27 +22274,95 @@
                           }
                         },
                         "career": {
-                          "type": "object",
-                          "required": [
-                            "gamesPlayed",
-                            "goals",
-                            "assists",
-                            "points"
-                          ],
-                          "properties": {
-                            "gamesPlayed": {
-                              "type": "integer"
+                          "description": "League-only regular-season career line, or null until a real vendor sync wrote it (a real 0 stays 0; demo-seed defaults are never served).",
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "kind",
+                                "league",
+                                "gamesPlayed",
+                                "goals",
+                                "assists",
+                                "points"
+                              ],
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "skater"
+                                  ]
+                                },
+                                "league": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "gamesPlayed": {
+                                  "type": "integer"
+                                },
+                                "goals": {
+                                  "type": "integer"
+                                },
+                                "assists": {
+                                  "type": "integer"
+                                },
+                                "points": {
+                                  "type": "integer"
+                                }
+                              }
                             },
-                            "goals": {
-                              "type": "integer"
+                            {
+                              "type": "object",
+                              "required": [
+                                "kind",
+                                "league",
+                                "gamesPlayed",
+                                "wins",
+                                "gaa",
+                                "savePct"
+                              ],
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "goalie"
+                                  ]
+                                },
+                                "league": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "gamesPlayed": {
+                                  "type": "integer"
+                                },
+                                "wins": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "gaa": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "savePct": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              }
                             },
-                            "assists": {
-                              "type": "integer"
-                            },
-                            "points": {
-                              "type": "integer"
+                            {
+                              "type": "null"
                             }
-                          }
+                          ]
                         },
                         "seasonStats": {
                           "type": [
@@ -22304,7 +22372,8 @@
                           "required": [
                             "season",
                             "computedAt",
-                            "effective"
+                            "effective",
+                            "goalie"
                           ],
                           "properties": {
                             "season": {
@@ -22342,6 +22411,37 @@
                                 },
                                 "pim": {
                                   "type": "integer"
+                                }
+                              }
+                            },
+                            "goalie": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "wins",
+                                "gaa",
+                                "savePct"
+                              ],
+                              "properties": {
+                                "wins": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "gaa": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "savePct": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
                                 }
                               }
                             }
@@ -31457,6 +31557,65 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/admin/players/stats-backfill": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Backfill vendor player stats",
+        "description": "Platform admin. One-time backfill of real vendor career + season stats (#1309), run by the operator after deploy. Dry run by default (dryRun:true fetches and maps but writes nothing); call with dryRun:false repeatedly until remaining is 0. Idempotent. Each call stops at its own deadline inside the 300s function budget.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dryRun": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2500,
+                    "default": 400
+                  },
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "nhl",
+                      "hockeytech",
+                      "liiga"
+                    ]
+                  },
+                  "force": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ success, data: { dryRun, attempted, written, skippedClubOwned, skippedNoVendorId, failed, remaining, truncated, retried, rateLimited, sample } }"
+          },
+          "400": {
+            "description": "Malformed JSON or invalid body"
+          },
+          "403": {
+            "description": "Platform admin only"
           }
         }
       }

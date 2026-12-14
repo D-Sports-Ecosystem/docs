@@ -17,6 +17,13 @@ The native app is structured around Expo Router screens, feature-oriented compon
 - Shared contexts: user, collectibles, accessibility, and UI visibility/state controls.
 - Styles: dedicated `*.styles.ts` files. Do not put `StyleSheet.create` inside screen files.
 
+## GPU rendering architecture
+
+- Native Skia surfaces mount behind one gate: no canvas while an OTA update or restart is applying, on the first commit after an OTA reload, or when the device has no usable GPU. The closed path is each surface's plain fallback rather than a blank canvas. One hidden prewarm canvas draws once while idle to compile the pack-glow blur, arena blur, and registered foil runtime effects before their first visible use.
+- Native card foil is separate from the pack-opening WebView scene. `lib/skia-foil` mirrors the scene finish ids and tier rule in SkSL for card detail slide 1, the post-reveal active card, and the identity-card overlay. One ref-counted DeviceMotion service feeds every foil surface, stops in the background, and falls back to drag when permission or sensor access fails. The device-local Tilt effects setting and Reduce Motion disable sensor/ambient motion but keep drag.
+- `WebGlbViewer` is platform-split. Web keeps the React Three Fiber viewer; iOS/Android lazy-load a three.js WebGPU viewer only when a model surface mounts. The native renderer shares Skia's Dawn device, uses no React Three Fiber layer, demand-renders while visible, retries a timed-out or failed load once, and then reports to the owning surface's fallback ladder. No Meshopt, Draco, or KTX2 decoder is wired for current uncompressed production assets.
+- The pack-opening WebView scene remains the versioned render-worker artifact and did not change bytes in this wave. Do not import its implementation into the native foil mirror; parity tests pin the shared ids and tier ordering.
+
 ## State and context boundaries
 
 - Local/ephemeral UI state lives near feature hooks and components.
@@ -454,5 +461,5 @@ The module, entitlement, and `Info.plist` keys need a new native binary; an OTA 
 
 - iOS/Android platform differences are handled in native-specific components and runtime checks.
 - iPad and tablets are supported (`supportsTablet`). Orientation-aware layouts exist for tablets and foldables. Web-target support exists but mobile behavior is primary.
-- The app requires an Expo **dev client**. Expo Go cannot load MMKV, RevenueCat, or Filament.
+- The app requires an Expo **dev client**. Expo Go cannot load MMKV, RevenueCat, or the custom native Skia/WebGPU rendering modules.
 - Haptics, modal controls, and animation handling are implemented with platform-safe fallbacks.
