@@ -89,7 +89,7 @@ The optional `data.backdropColour` is `tier` for rarity colours or `neutral` for
 
 ## Card finish and template
 
-Cards from pack open, `GET /api/user/packs/opened`, `GET /api/user/collectibles`, and the owner and shared Binder reads (`GET /api/binders/{id}` and `GET /api/binders/shared/{token}`) include `finish` and `cardTemplate`.
+Cards from pack open, `GET /api/user/packs/opened`, `GET /api/user/collectibles`, the owner and shared Binder reads (`GET /api/binders/{id}` and `GET /api/binders/shared/{token}`), `GET /api/packs/feed`, profile showcase cards embedded in `GET /api/user`, and Locker Room post payloads include `finish` and `cardTemplate`.
 
 - `finish` is a card finish id, or `null` when the card has none.
 - `cardTemplate` is `{ key, version, foil }` naming the render template behind the card's current image, for example `{ "key": "card-front-epic-holo", "version": 2, "foil": false }`. `foil` is true when the template bakes in the foil layer (the v2 Legendary and Mythic fronts), so clients do not stack a live holo effect on those images.

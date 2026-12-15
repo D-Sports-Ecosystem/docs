@@ -12,7 +12,7 @@ icon: "smartphone"
 - **Run:** `infisical login` once, then `bun start` — press `a` for Android or `i` for iOS.
 
 <Warning>
-  This app uses **expo-dev-client** and custom native modules (MMKV, RevenueCat, Filament). It will **not** run in Expo Go. Build a dev client with `bun run android` / `bun run ios`, or install one from EAS.
+  This app uses **expo-dev-client** and custom native modules (MMKV, RevenueCat, and the native Skia/WebGPU rendering stack). It will **not** run in Expo Go. Build a dev client with `bun run android` / `bun run ios`, or install one from EAS.
 </Warning>
 
 ## Tech stack
@@ -25,7 +25,7 @@ icon: "smartphone"
 | Web3       | Thirdweb                  |
 | State      | Zustand 5 + MMKV 4        |
 | Navigation | Expo Router               |
-| Motion     | Reanimated 4, Skia 2.11   |
+| Motion     | Reanimated 4, Skia 3.14, WebGPU 0.27 |
 | Secrets    | Infisical                 |
 | Package    | Bun                       |
 
@@ -62,6 +62,7 @@ icon: "smartphone"
 - Player detail is a guarded root-stack screen at `/players/[id]` (`engagenative://players/<id>`), backed by signed-in `GET /api/v1/players/{id}`. It is outside every tab stack and the moved-tab list.
 - Android App Links now cover `api.d-sports.org` mobile callbacks.
 - Official Android sideload APKs live in the public [`engage-android`](https://github.com/D-Sports-Ecosystem/engage-android) repo.
+- Native rendering uses `react-native-skia` 3.14.0 and `react-native-webgpu` 0.27.1. Skia powers the gated foil/arena/pack-glow surfaces, while shop and card-detail 3D previews use the native WebGPU GLB viewer with per-surface fallbacks.
 
 ## Backend integration surfaces
 

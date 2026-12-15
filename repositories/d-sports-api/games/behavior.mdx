@@ -29,6 +29,8 @@ Do not call deprecated `/api/games/daily-spin/reward`. Engine Pick'em sessions u
 
 Game Center schedule, realtime discovery, detail, stats, player-stats, plays, lineup, top-performer, win-probability, chat (including `PUT /chat/read` and `POST /chat/{messageId}/react`), presence, ratings, and live-activity are published under `/api/events/*`.
 
+Live game payloads include `serverTime` (epoch milliseconds at read time) and nullable `periodEndsAt` (epoch milliseconds). Treat `periodEndsAt: null` as unavailable, never as zero, and do not fabricate a countdown. For regulation hockey periods, a vendor `MM:SS` clock is remaining time; a bare minute string is elapsed vendor time. When the server can trust a bare-minute observation it derives the period end; overtime, shootout, intermission, final, stale live rows, missing clocks, and contradicted observations remain `null`.
+
 Native must not assume these keys exist for every team. Render only catalog results, then overlay the [engine catalog](/repositories/game-engine/client). `locker-singularity` progress is the idle ledger, not these play routes.
 
 ## Exclusions

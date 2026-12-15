@@ -12,8 +12,18 @@ description: "Native feature coverage and parity mapping against backend/PWA beh
 - Wallet screens consume balances, token data, and PIN-gated custodial flows from backend APIs.
 - Sends use server-side `sign-transaction`, not on-device private-key signing.
 - Pack browsing, purchase, and open flows use backend-driven states and inventory refresh behavior. Start a pack purchase with `POST /api/packs/{id}/purchase`. Do not call `PUT` on that path (`410 GONE`). Confirm crypto checkout with `POST /api/checkout/crypto/verify`.
-- Pack opening reads `cardTemplate.foil`: a v2 Legendary or Mythic front with `foil: true` already includes its foil layer, so the scene does not add the live holo effect. Other tier 3+ fronts keep that effect at mid/high quality, and a host-supplied finish still wins.
+- Opening an owned pack samples warm scene readiness. A ready scene opens directly; a warming or cold scene shows the **Getting your pack ready** hold and then presents the scene. The older React Native sheet is only the fallback when 3D cannot run or the scene fails.
+- The WebView pack-opening scene reads `cardTemplate.foil`: a v2 Legendary or Mythic front with `foil: true` already includes its foil layer, so the scene does not add the tier-driven live holo effect. Other tier 3+ fronts keep that effect at mid/high quality. Inside that scene, a host-supplied finish still wins.
 - Odds-disclosure surfaces read backend-provided probability payloads.
+
+## Native card effects and 3D previews
+
+- Card detail slide 1 and the post-reveal active card use a native Skia foil/holo layer on iOS and Android when the card and quality gates allow it. These native card surfaces match the WebView scene: an allowlisted host finish wins even when `cardTemplate.foil` is true. With no host finish, baked foil suppresses the tier-driven native holo; a Legendary/Mythic front without baked foil receives the native holo approximation above low quality.
+- Live Pulls, profile showcase cards, and Locker Room post attachments receive `finish` and `cardTemplate` from the API and copy both into card detail, so those entry points follow the same host-finish and baked-foil gates as Binder, wallet, pack-open, and catalogue cards.
+- The identity profile card carries a decorative foil wash. It is not a card finish and does not change ownership, rarity, or market data.
+- **Settings → Accessibility → Visual → Tilt effects** controls device-motion foil. The preference is device-local, defaults on, and is translated in English, French, and Italian. Turning it off or using Reduce Motion stops sensor motion and ambient shimmer; dragging the card still moves the effect. If motion permission or sensor availability fails, the card remains drag-only.
+- Shop detail uses a native three.js WebGPU GLB viewer for a non-pack-scene catalogue model that passes its URL, host, and template gates; packs with a usable opening manifest keep `PackScenePreview` as their primary preview. Card detail slide 3 uses the native viewer when `modelUrl` exists and the native 3D rollout flag is on. Drag rotates the model, zoom controls mirror web, and surfaces choose whether the spin button appears. Reduce Motion disables automatic spin, not drag or zoom.
+- The native viewer allows 10 seconds per load attempt and retries once. Failure then uses the owning surface's fallback: the still image with retry on shop detail, or the WebView inspect poster/still image on card detail. Models using Meshopt, Draco, or KTX2 compression are not decoded by the current native viewer and take that fallback path.
 
 ## Native review requests
 
