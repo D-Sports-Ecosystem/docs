@@ -13725,7 +13725,7 @@
           "Engage"
         ],
         "summary": "Engage game catalog with playability marks",
-        "description": "Additive to GET /api/games/catalog. Query teamId or teamSlug; omit both for the platform catalogue. Marks unplayable rows with playable/reason instead of omitting them. Optional X-Client-Version drives UPDATE_REQUIRED.",
+        "description": "Additive to GET /api/games/catalog. Query teamId or teamSlug; omit both for the Global board, which lists the platform catalogue minus games that need a content team and have no enabled, in-window TeamGame row for the D-Sports platform team. Rows rejected for shipment status or client version keep their playable/reason mark instead of being omitted. Optional X-Client-Version drives UPDATE_REQUIRED.",
         "security": [],
         "parameters": [
           {
@@ -13825,7 +13825,7 @@
           "Engage"
         ],
         "summary": "Start or resume a daily game session",
-        "description": "Starts or resumes the caller's daily slot for gameKey. Optional X-Client-Version is checked against minClientVersion. prize-wheel-spin and guess-the-player bind teamId/leaderboardId at start (not swappable mid-session). A terminal guess-the-player slot returns 409 GAME_ALREADY_PLAYED. Fixture-linked daily-pickem scenarios add optional internal gameId, leagueId, locksAt, home/away, and option teamId/playerId references (PickemScenario). Private answers remain absent until resolved.",
+        "description": "Starts or resumes the caller's daily slot for gameKey. Optional X-Client-Version is checked against minClientVersion. prize-wheel-spin and guess-the-player bind teamId/leaderboardId at start (not swappable mid-session). A terminal guess-the-player slot returns 409 GAME_ALREADY_PLAYED. Fixture-linked daily-pickem scenarios add optional internal gameId, leagueId, locksAt, home/away, and option teamId/playerId references (PickemScenario). Private answers remain absent until resolved. Optional devUnlimited replays a game past the daily slot: it is honoured only when the caller resolves to superadmin server-side, and only once today's real slot is spent, so a fan sending it gets 409 GAME_ALREADY_PLAYED exactly as before. A dev run is a real server session that awards 0 Rep, writes no reward issuance, leaderboard, points history or streak, and does not consume or unlock the fan's daily slot. Sessions started this way carry dev: true.",
         "security": [
           {
             "bearerAuth": []
@@ -13861,6 +13861,10 @@
                   },
                   "leaderboardId": {
                     "type": "integer"
+                  },
+                  "devUnlimited": {
+                    "type": "boolean",
+                    "description": "Native DEV ∞ toggle. Honoured only for a caller that resolves to superadmin, and only once today's real slot is spent. Ignored for everyone else, who keep the one-slot-per-day rule."
                   }
                 }
               }
@@ -15090,7 +15094,7 @@
           "Commerce and purchases"
         ],
         "summary": "Add a shop catalog item to the cart",
-        "description": "Accepts a Product id, Product slug, or Pack id from GET /api/products. Pack ids are resolved to the mirrored Product row (cart FK is Product).",
+        "description": "Accepts a Product id, Product slug, or Pack id from GET /api/products. Pack ids are resolved to the mirrored Product row (cart FK is Product). `quantity` is a delta, not an absolute value: re-adding a product already in the cart adds to its line, and the stored quantity is clamped to 1-99. Use PATCH /api/v1/marketplace/cart/{itemId} to set an exact quantity.",
         "security": [
           {
             "bearerAuth": []
@@ -15108,6 +15112,13 @@
                 "properties": {
                   "productId": {
                     "type": "string"
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99,
+                    "default": 1,
+                    "description": "Units to add to the existing cart line. Defaults to 1."
                   }
                 }
               }
@@ -35836,6 +35847,13 @@
               "null"
             ],
             "description": "Team.themeColor, falling back to the first nonblank Team.gradientColors entry, or null."
+          },
+          "record": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Team record under the crest as `W-L-OTL` (`GameEvent.homeRecord`/`awayRecord`, for example `12-8-2`). Optional and additive within `v` 1 (#1325); omitted when the row carries none, never an empty string. A record longer than 24 characters is dropped so a shape-drifted value cannot break the payload."
           }
         }
       },
