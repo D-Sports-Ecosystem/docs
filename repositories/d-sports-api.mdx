@@ -70,7 +70,7 @@ The API accepts optional [UGC source language metadata](/api-reference/domains/s
 
 ## Getting started
 
-1. Clone the repository and install dependencies (`bun install`).
+1. Clone the repository, install the Bun version named in the repo's `.bun-version` file, then install dependencies (`bun install`).
 2. Run `infisical login` once so Infisical can inject secrets.
 3. Generate Prisma against the isolated staging environment: `infisical run --env=staging -- bun prisma generate --no-hints`.
 4. Run `bun dev` — the staging-backed app is at http://localhost:3004. Use `bun run dev:prod` only when you deliberately need production Clerk and the production database.
