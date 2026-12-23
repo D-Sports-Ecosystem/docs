@@ -52,7 +52,7 @@ The backdrop does not change the pack art, draw, or `assetVersion`. Changes to t
 
 ## Card display fields
 
-Pack open (including replays), `GET /api/user/packs/opened`, `GET /api/user/collectibles`, and the owner and shared Binder reads (`GET /api/binders/{id}` and `GET /api/binders/shared/{token}`) return cards with `finish` and `cardTemplate` side by side.
+Pack open (including replays), `GET /api/user/packs/opened`, `GET /api/user/collectibles`, the owner and shared Binder reads (`GET /api/binders/{id}` and `GET /api/binders/shared/{token}`), `GET /api/packs/feed`, profile showcase cards embedded in `GET /api/user`, and Locker Room post payloads return cards with `finish` and `cardTemplate` side by side.
 
 - `finish` is a card finish id, or `null` when the card has none.
 - `cardTemplate` is `{ key, version, foil }` naming the render template behind the card's current image, for example `{ "key": "card-front-epic-holo", "version": 2, "foil": false }`. `foil` is true when that template bakes in the foil layer (the v2 Legendary and Mythic fronts), so clients do not stack a live holo effect on those images.

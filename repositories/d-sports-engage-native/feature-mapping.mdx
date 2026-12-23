@@ -12,8 +12,20 @@ description: "Native feature coverage and parity mapping against backend/PWA beh
 - Wallet screens consume balances, token data, and PIN-gated custodial flows from backend APIs.
 - Sends use server-side `sign-transaction`, not on-device private-key signing.
 - Pack browsing, purchase, and open flows use backend-driven states and inventory refresh behavior. Start a pack purchase with `POST /api/packs/{id}/purchase`. Do not call `PUT` on that path (`410 GONE`). Confirm crypto checkout with `POST /api/checkout/crypto/verify`.
-- Pack opening reads `cardTemplate.foil`: a v2 Legendary or Mythic front with `foil: true` already includes its foil layer, so the scene does not add the live holo effect. Other tier 3+ fronts keep that effect at mid/high quality, and a host-supplied finish still wins.
+- Opening an owned pack samples warm scene readiness. A ready scene opens directly; a warming or cold scene shows the **Getting your pack ready** hold and then presents the scene. The older React Native sheet is only the fallback when 3D cannot run or the scene fails.
+- Web runs the same interactive 3D opening in a sandboxed iframe rather than dropping automatically to the fallback video or 2D reveal. It has no warm singleton page, so opening can start on the sheet while its scene page prepares; that preparing state is not a fallback.
+- The pack-opening scene reads `cardTemplate.foil`: a v2 Legendary or Mythic front with `foil: true` already includes its foil layer, so the scene does not add the tier-driven live holo effect. Other tier 3+ fronts keep that effect at mid/high quality. Inside that scene, a host-supplied finish still wins.
+- `revealStyle` is a pack's requested reveal, not a guarantee. The client plays `white-rush`, `geyser-spiral`, or `reforge` only when the pack asks for it, the remote `packOpen.reveal` allowlist enables it, and the app has that reveal compiled; otherwise it plays `classic`. In `reforge`, the sealed pack's own front breaks into shards that rebuild the first slab, without changing outcome ordering or tier disclosure.
 - Odds-disclosure surfaces read backend-provided probability payloads.
+
+## Native card effects and 3D previews
+
+- Card detail slide 1 and the post-reveal active card use a native Skia foil/holo layer on iOS and Android when the card and quality gates allow it. These native card surfaces match the WebView scene: an allowlisted host finish wins even when `cardTemplate.foil` is true. With no host finish, baked foil suppresses the tier-driven native holo; a Legendary/Mythic front without baked foil receives the native holo approximation above low quality.
+- Live Pulls, profile showcase cards, and Locker Room post attachments receive `finish` and `cardTemplate` from the API and copy both into card detail, so those entry points follow the same host-finish and baked-foil gates as Binder, wallet, pack-open, and catalogue cards.
+- The identity profile card carries a decorative foil wash. It is not a card finish and does not change ownership, rarity, or market data.
+- **Settings → Accessibility → Visual → Tilt effects** controls device-motion foil. The preference is device-local, defaults on, and is translated in English, French, and Italian. Turning it off or using Reduce Motion stops sensor motion and ambient shimmer; dragging the card still moves the effect. If motion permission or sensor availability fails, the card remains drag-only.
+- Shop detail uses a native three.js WebGPU GLB viewer for a non-pack-scene catalogue model that passes its URL, host, and template gates; packs with a usable opening manifest keep `PackScenePreview` as their primary preview. Card detail slide 3 uses the native viewer when `modelUrl` exists and the native 3D rollout flag is on. Drag rotates the model, zoom controls mirror web, and surfaces choose whether the spin button appears. Reduce Motion disables automatic spin, not drag or zoom.
+- The native viewer allows 10 seconds per load attempt and retries once. Failure then uses the owning surface's fallback: the still image with retry on shop detail, or the WebView inspect poster/still image on card detail. Models using Meshopt, Draco, or KTX2 compression are not decoded by the current native viewer and take that fallback path.
 
 ## Native review requests
 
@@ -389,6 +401,12 @@ Authenticated refresh unwraps the API envelope through the generated snapshot co
 ### Live Update colors
 
 On Android 17/API 37+, eligible live-game ProgressStyle notifications can use blue info, red urgent, or green final accents/milestone points. Team-color segments stay unchanged; neutral and older Android keep existing styling. A valid explicit `semanticTone` wins; absent/invalid values fall back to status/last-play text heuristics (FINAL/FT, OT/SO or GOAL, PP/INT, otherwise neutral). The color is a hint, not authoritative game state, a new follow subscription, or a guarantee of SystemUI promotion. Existing notification consent, delivery, and tap routing remain in force. The [iOS Live Activity contract](/repositories/d-sports-engage-native/integration-contracts#game-center-contracts) remains a separate ActivityKit surface, not an Android widget/color feature.
+
+### ColorOS 17 clock and grouped live cards
+
+On OnePlus, OPPO, and realme phones on Android 17/API 37+, a promoted live-game card does not use the platform count-down chronometer because ColorOS 17 draws it over the card body. The state line instead carries the localized `N min left` text clock, with the final-minute label still winning in the last 90 seconds. That text updates when a new push arrives rather than every second. Because the promoted and shade surfaces are the same notification, the shade card takes the same path on those devices; Pixel keeps the ticking countdown.
+
+Each live ProgressStyle card on those devices also requests its own app group, `engage_live_card:<gameId>`, with no group summary. This is a best-effort attempt to keep ColorOS grouped children from losing the win-probability bar segments; Android can still re-aggregate summary-less groups, so the visual result is device-dependent rather than guaranteed. Goal alerts, final cards, rich cards, and scoreboard cards are not grouped.
 
 ### Notification categories and photo selection
 
