@@ -102,6 +102,7 @@ Route documentation status uses:
 | `/api/wallets/link-external`, `/link-challenge`, `/reset-pin`, `/{address}/attestation` | Publish | Wallet link/reset helpers. Attestation path value is the wallet database id. |
 | `/api/health`, `/api/mobile/version`, `/api/mobile/wallet-callback` | Publish | Liveness and mobile helpers. |
 | `POST /api/v1/passes/google-wallet` | Publish | Authenticated Google Wallet pass issuance, pre-release restricted to superadmin/dev. |
+| `GET /api/v1/passes/google-wallet/images/...` | Publish | Public Google Wallet pass artwork fetch. The catch-all implementation is documented by exact fan/club variants in the platform guide rather than as generated OpenAPI operations. |
 | `GET /api/v1/widgets/snapshot` | Shipped | Clerk or scoped widget bearer; optional clubs, wallet, packs, wallet-card, and binder slices; club and owned-wallet filtering; conditional caching capped at the next free-pack reset, pack drop, or wallet-card refresh. |
 | `POST /api/v1/widgets/token`, `DELETE /api/v1/widgets/token` | Publish | Issue with Clerk; revoke with Clerk or the presented widget bearer. |
 | `GET /.well-known/assetlinks.json` | Publish | Public Digital Asset Links statement; documented in the platform guide. |

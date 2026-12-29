@@ -26891,7 +26891,7 @@
           "Engage"
         ],
         "summary": "Issue a signed Apple Wallet pass",
-        "description": "Authenticated (pre-release: restricted to superadmin role or dev label; other signed-in callers receive 403 PASSES_NOT_RELEASED). Issues a signed Apple Wallet .pkpass for the caller (pass type pass.com.dsports.wallet). passKind is fan_id (default), club_membership (teamId required; only for an Engage partner club the caller has joined, else 403) or arena_event (gameId and/or teamId). format binary (default) returns application/vnd.apple.pkpass bytes as an attachment; format base64 returns { success, data: { passTypeIdentifier, serialNumber, passKind, contentType, filename, pkpassBase64 } } for PKAddPassesViewController. Both responses send Cache-Control: no-store. The body is capped at 4 KB. Returns 503 CONFIGURATION_ERROR until the pass signing certificates are configured on the server.",
+        "description": "Authenticated (pre-release: restricted to superadmin role or dev label; other signed-in callers receive 403 PASSES_NOT_RELEASED). Issues a signed Apple Wallet .pkpass for the caller (pass type pass.com.dsports.wallet). passKind is fan_id (default), club_membership (teamId required; only for an Engage partner club the caller has joined, else 403) or arena_event (gameId and/or teamId). Fan ID and club passes carry both the iOS 27 posterGeneric style and the legacy storeCard style with server-drawn brand/club artwork and server-computed Rep/rank stats; arena passes keep the existing layout. format binary (default) returns application/vnd.apple.pkpass bytes as an attachment; format base64 returns { success, data: { passTypeIdentifier, serialNumber, passKind, contentType, filename, pkpassBase64 } } for PKAddPassesViewController. Both responses send Cache-Control: no-store. The body is capped at 4 KB. Returns 503 CONFIGURATION_ERROR until the pass signing certificates are configured on the server.",
         "security": [
           {
             "bearerAuth": []
@@ -26997,7 +26997,7 @@
           "Engage"
         ],
         "summary": "Issue a signed Google Wallet pass",
-        "description": "Authenticated (pre-release: restricted to superadmin role or dev label; other signed-in callers receive 403 PASSES_NOT_RELEASED). Returns a signed savetowallet JWT and Google Wallet Save URL for the caller. Omit the body or passKind for a fan ID. Only Engage partner clubs the caller has joined qualify for club_membership. arena_event uses the game, the team, or a general pass when neither is supplied; signing does not perform arena check-in. The body is capped at 4 KiB.",
+        "description": "Authenticated (pre-release: restricted to superadmin role or dev label; other signed-in callers receive 403 PASSES_NOT_RELEASED). Returns a signed savetowallet JWT and Google Wallet Save URL for the caller. Omit the body or passKind for a fan ID. Only Engage partner clubs the caller has joined qualify for club_membership. arena_event uses the game, the team, or a general pass when neither is supplied; signing does not perform arena check-in. Fan ID and club passes use the redesigned Generic template with server-drawn hero and logo images; issuance creates or patches the class and object through the Google Wallet API, and if that API fails the Save URL embeds a size-reduced pass without images until the fan adds it again. The body is capped at 4 KiB.",
         "security": [
           {
             "bearerAuth": []
