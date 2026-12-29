@@ -35846,7 +35846,7 @@
               "string",
               "null"
             ],
-            "description": "Team.themeColor, falling back to the first nonblank Team.gradientColors entry, or null."
+            "description": "Home: Team.themeColor, falling back to the first nonblank Team.gradientColors entry. Away in a game row: the same primary rule first, then another away club color when the clubs' colors are indistinguishable, then neutral #3f3f46 when still indistinguishable. Null means the club has no color."
           },
           "record": {
             "type": [
@@ -36545,6 +36545,11 @@
                       "null"
                     ],
                     "description": "Newest play-by-play summary line clamped for widget display."
+                  },
+                  "goals": {
+                    "type": "string",
+                    "pattern": "^[ah]\\d{1,3}( [ah]\\d{1,3}){0,19}$",
+                    "description": "Optional compact game-time goal marks such as `a6 h28`: `h` or `a` plus the elapsed game minute. Additive within `v` 1 and omitted when no marks are available."
                   },
                   "squadLabel": {
                     "type": [
