@@ -4551,7 +4551,7 @@
           "Events"
         ],
         "summary": "Get game lineup",
-        "description": "Public home/away starters and bench. Slots include playerKey, playerId (stable roster id when linked; null for call-ups/opponent squads — keep the normalised-name fallback), position, jersey, unit, isStarter.",
+        "description": "Public home/away starters and bench. Slots include playerKey, playerId (stable roster id when linked; null for call-ups/opponent squads — keep the normalised-name fallback), position, jersey, unit, isStarter, sortOrder, photo (validated http(s) Player.imageUrl when linked, else null).",
         "parameters": [
           {
             "name": "gameId",
@@ -5172,7 +5172,7 @@
           "Events"
         ],
         "summary": "Get game ratings",
-        "description": "Lineup plus community averages and the viewer's ratings. data.lineupAvailable reports whether any lineup slots exist — vendor-synced hockey finals seed their lineup on read (#672), so a final with an upstream roster returns slots here instead of an empty lineup.",
+        "description": "Lineup plus community averages and the viewer's ratings. data.lineupAvailable reports whether any lineup slots exist — vendor-synced hockey finals seed their lineup on read (#672), so a final with an upstream roster returns slots here instead of an empty lineup. Each lineup slot includes photo (validated http(s) Player.imageUrl for linked playerIds, else null).",
         "parameters": [
           {
             "name": "gameId",
