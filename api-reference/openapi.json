@@ -20392,11 +20392,31 @@
           "Config"
         ],
         "summary": "Mobile version gate",
-        "description": "Version-gate + invite flags for native clients (60s cached). Public.",
+        "description": "Version-gate + invite flags for native clients (60s cached). Public. Successful responses carry a shared-cache lifetime of up to 30s, capped at the next inviteRequiredFrom / inviteRequiredUntil boundary; clients must revalidate.",
         "security": [],
         "responses": {
           "200": {
             "description": "{ success, data: MobileVersionData }",
+            "headers": {
+              "Cache-Control": {
+                "description": "`public, max-age=0, must-revalidate`, or `private, no-store` when an invite boundary is less than a second away. Never carries `s-maxage`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vercel-CDN-Cache-Control": {
+                "description": "`public, s-maxage=N` where N is at most 30 and never crosses an invite boundary. Absent on the no-store case. Not returned to clients.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vercel-Cache-Tag": {
+                "description": "`mobile-version-cdn`. Purged when the admin app settings or the Android APK registration change the config.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
