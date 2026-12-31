@@ -22,7 +22,7 @@ The engine is built so a new daily game is a **registration**, not a framework f
     Add `lib/games/<slug>/` with `index.ts`, the playfield component, `parse.ts`, and `styles/*.styles.ts`.
   </Step>
   <Step title="Register the definition">
-    Call `registerGame({ key, parseConfig, parseScenario, Component, presentOutcome? })` from that folder's registrar. Add that registrar to `lib/games/register-shipped.ts`; `lib/games/index.ts` explicitly calls `registerShippedGames()`. Do not rely on a bare side-effect import next to a binding or re-export.
+    Call `registerGame({ key, parseConfig, parseScenario, Component, presentOutcome?, resultMode?, walkthrough? })` from that folder's registrar. Add that registrar to `lib/games/register-shipped.ts`; `lib/games/index.ts` explicitly calls `registerShippedGames()`. Do not rely on a bare side-effect import next to a binding or re-export.
   </Step>
   <Step title="Keep the playfield thin">
     Accept `presentation: "modal" | "screen"`. Use `makeStyles` plus `useTheme` / `useCommonStyles`. Haptics go through `hooks/use-haptics.ts` only.
@@ -34,6 +34,8 @@ The engine is built so a new daily game is a **registration**, not a framework f
     Colocate `bun test` files. Keep the registry multi-game. Do not let a new import replace Pick'em or Trivia.
   </Step>
 </Steps>
+
+Use `resultMode: "inline"` only when the playfield has its own reveal. It must draw `InlineResult` and call `useGameReveal().finish()` on every path — including Reduce Motion, a missing animation target, and backgrounding — so the outcome cannot leak early or stay stuck. A walkthrough is local practice only: use fixed or invented practice data, honor `paused`, and never submit to the server.
 
 ## Add the same key on the server
 
