@@ -11,19 +11,20 @@ The native Game Engine lives in `d-sports-engage-native`. Game code ships in the
 
 One dynamic route plus shared chrome:
 
-1. `lib/games/index.ts` side-effect imports every shipped game so `registerGame` runs.
+1. `GameEngineRoute` loads `lib/games` lazily on first use; `lib/games/index.ts` explicitly calls `registerShippedGames()` so Metro `inlineRequires` cannot skip registration.
 2. `resolveGame(key)` looks up the definition. A miss is **Update required**, not an exception.
-3. `GameEngineScreen` starts `useGameSession` and mounts `GameShell`.
-4. `GameHud` shows title, attempt pips, and running Rep.
-5. The playfield renders **inside** the shell. It does not draw its own chrome or `SafeAreaView`.
+3. Every game except an idle-ledger game opens as a transparent modal over the tab it came from. `GameSheet` draws the sheet over the dimmed origin, uses an opaque backdrop for a cold deep link or web reload, and keeps the playfield paused until the sheet settles. Locker Singularity keeps the opaque full-screen presentation. The sheet grab strip is the deliberate drag/tap close path and goes through the same leave guard as the HUD close button.
+4. `GameEngineScreen` starts `useGameSession` and mounts `GameShell` inside that chrome.
+5. `GameHud` shows title, attempt pips, and running Rep.
+6. The playfield renders **inside** the shell. It does not draw its own chrome or `SafeAreaView`.
 
-Launch path: locker-room Game Site or **This Week's Games** → info modal → `launchRouteForGame` → `/(tabs)/locker-room/games/{gameKey}` for engine games.
+Launch path: locker-room Game Site or a board's games tab → info modal → `launchRouteForGame` → `/(tabs)/locker-room/games/{gameKey}` or `/(tabs)/leaderboard/games/{gameKey}`, matching the origin tab so close returns to that tab.
 
-You can still open the legacy Daily Spin and Guess the Player modal routes. Engine also registers `prize-wheel-spin` and `guess-the-player` on the shared `[gameKey]` route. How-to-Play walkthroughs overlay the live playfield against a fake session. Do not call the server from a walkthrough.
+The legacy `wheel-spin` and `player-guess` routes remain only as compatibility aliases that redirect to the shared `[gameKey]` route. Engine registers `prize-wheel-spin` and `guess-the-player` there too. How-to-Play walkthroughs overlay the live playfield against a fake session. Do not call the server from a walkthrough. The covered live tree stays mounted but is removed from touch, keyboard focus, and the accessibility tree; a result or error arriving behind the guide stays silent until the guide closes.
 
 ## Registry
 
-`lib/games/registry.ts` is an open `Map` of `gameKey → GameDefinition`. Keys are strings. You do not edit a shared union to add a game.
+`lib/games/registry.ts` is an open `Map` of `gameKey → GameDefinition`. Keys are strings. You do not edit a shared union to add a game. Register a shipped game from `lib/games/register-shipped.ts`; do not rely on a bare side-effect import next to a binding or re-export.
 
 Each definition supplies:
 
@@ -31,6 +32,10 @@ Each definition supplies:
 - `parseConfig` / `parseScenario` — runtime-validate server JSON and reject unknown shapes
 - `Component` — playfield only
 - optional `presentOutcome` — cosmetic mapping (animation, HUD copy). It must not decide what happened.
+- optional `resultMode` — `overlay` by default; `inline` means the playfield draws `InlineResult` and calls `useGameReveal().finish()` only after its own reveal lands.
+- optional `walkthrough` — local unscored practice steps. They never send to or bank against the live server session.
+- optional `photoPlayerIds` — cosmetic roster-headshot lookup for the live playfield. Dev-local runs request nothing, and the walkthrough practice playfield receives no lookup.
+- optional `singleAction` — one action is the whole run. The HUD shows one pip, and a sent action is never forfeited.
 
 Native 1.35.0 registers Pick'em, Trivia, prize-wheel, guess-the-player, daily lineup, card trivia, login-streak scratcher, the six hockey playfields, `air-hockey`, and `locker-singularity` in `lib/games/register-shipped.ts`. `locker-singularity` uses `sessionMode: "idle-ledger"` and talks to `/api/v1/engage/games/locker-singularity/ledger` instead of the session verbs.
 
@@ -57,17 +62,21 @@ Coming-soon tiles never launch.
 
 `useGameSession` owns lifecycle: `idle → loading → active → submitting → resolved`, plus `forfeited | expired | pendingResolution`.
 
-Forfeit is centralized. The hook forfeits when the app backgrounds, the tab hides, you navigate away, board/team context changes, or the session expires. Game authors do not write that branch. Web vs native focus-loss lives in `lib/games/focus-loss.ts`.
+Forfeit is centralized. The hook forfeits when the app backgrounds, the tab hides, you navigate away, board/team context changes, or the session expires. Game authors do not write that branch. Web vs native focus-loss lives in `lib/games/focus-loss.ts`. For a `singleAction` game, once its action is sent the run is never forfeited; if the game screen unmounted before the send succeeded, the hook completes the bank itself. Before any send or after a failed send, the normal forfeit rules still apply.
 
 Engine calls go through `useGamesEngineApi()`, not `useApi()`. Every request sends `X-Client-Version`.
 
 ## HUD rules
 
 - Summary Rep uses **awarded** (`awarded ?? totalPoints`). Caps can bind. Do not show `requested` as the banked amount.
-- `ResultTierOverlay` plays after each server outcome (`elite` | `clean` | `partial` | `miss`).
-- Pick'em locks on submit and shows **Locked in** while `PENDING_RESOLUTION`.
-- Trivia resolves immediately. The correct key appears only after the server responds.
-- On bank, native updates Fan Rep and invalidates leaderboard caches.
+- For the default `overlay` result mode, `ResultTierOverlay` opens with each server outcome (`elite` | `clean` | `partial` | `miss`) so the playfield does not remount underneath it. `inline` games never mount that popup: the playfield draws the result itself, and the reveal gate holds the outcome plus affected HUD values until the playfield finishes its reveal.
+- `GameShell` banks on the first bankable commit in either result mode. Once `complete()` claims the bank, close, Android back, or focus loss cannot drop the finished run. A failed bank shows **Could not bank** and retries only from its explicit action.
+- Games without their own post-lock screen replace the playfield with one `GameResultCard` after the overlay is dismissed or, for an inline game, after the final **See results** path calls `showSummary`: game, date, awarded Rep, tier glyphs, and bonuses. **Send result** and **Done** sit outside the scroll and stay disabled until the banked summary lands. Send uses the native share sheet on iOS/Android, `navigator.share` on web when available, and clipboard copy otherwise.
+- Prize Wheel Spin, Guess the Player, Deflection, Deke Daily, Empty Net, Faceoff Frenzy, Sauce Pass, Daily Trivia, The Iron Trap, Daily Lineup, and Login Streak Scratcher are the current inline games. The wheel resolves the server-won segment by id on a tilted 3D-styled wheel (`angle` is slice width, not a target), keeps the prize hidden until the wheel lands, and uses rotation-driven ticks plus a landing haptic. Guess fits its hero, clues, search, and submit into one 375×667 reference screen and reveals team then position on the first two misses. Deflection draws scored angle bands and the timing window, then plays corner, goal, pad-save, whiff, and high-stick outcomes inline. Deke Daily plays each server-authored breakaway as a skater-goalie scene: the client submits the setup swipes and fire timestamp, and the server's smothered/goal/snipe answer decides the inline finish. Empty Net opens a Rookie/Pro/Elite level step before the first clear, with Pro or the device's last pick highlighted; the server locks the level on the first accepted shot and every level pays the same Rep. Each live shot sends angle, power, spin, `difficulty`, and integer `releaseMs`; Pro/Elite defenders keep sweeping while the puck travels, the client draws their arrival positions and a delayed-open lane cue, and the server reruns that motion before its straight-in/bank/double/intercepted/icing answer chooses the inline finish. Faceoff Frenzy is now a first-person tap draw: pick a grip, tap **Ready**, then touch down when the hand opens; the submitted `stanceSelected`/`dropTimestamp`/`swipeTimestamp`/`faultCount` contract is unchanged, and the server's answer drives a skippable inline replay of both grips and the measured time. Sauce Pass is now draw-the-play: the line's end produces the same `dragVector`/`loftHeight` action, its height on the teammate chooses Low/Medium/Sauce/High, and the client previews loose/race/steal outcomes while the server still owns the paid key pass. Daily Trivia is an arena scoreboard with answer pads: choose first, submit second, then the lights and spotlights reveal the server's answer inline. The Iron Trap is played from the goalie mask with lit open saves: slide or tap the same five `action` values, `timingMs` is the elapsed time from the window opening to finger-down for a tap or the first clear slide direction. On a slide, continued/short travel chooses the same optional corner/slot `reboundDirection`; on a tap, the tapped point inside the save area chooses it. Daily Lineup lays the starting-six puzzle on a one-screen half rink with a docked bench tray and roster headshots where the roster lookup matches its scenario `playerId`s. Drag or tap bench cards into slots; submit waits for every slot and for no known-wrong placement, then sends every `{slotId, playerId}` assignment in scenario order. The server's correct/wrong-slot/absent marks turn over one slot at a time, lock correct slots, and build the clues for later tries inline. Login Streak Scratcher is the current `singleAction` game: its ticket shows the server-projected day and punch-card track, scratching submits `{type: "scratch", revealedPct}` after 56 reference px of travel or 60% prize-zone coverage (`revealedPct` is whole-foil coverage), the playfield banks that one action itself, and the foil clears only when the scratch and banked answer are both ready.
+- Pick'em locks on submit, keeps its own post-lock board, and shows **Locked in** while `PENDING_RESOLUTION`; the shell announces its banked result because `GameResultCard` does not mount there.
+- Trivia still chooses first and submits second. The correct key appears only after the server responds; the arena light reveal delays presentation, not resolution.
+- `singleAction` shows one pip for the whole run and fills it once spent even when the server sends no tier. When a single-action run reports `maxPointsPerDay: 0`, the HUD and result card show awarded Rep without a `/ 0` cap.
+- On bank, native updates Fan Rep and invalidates leaderboard caches. A late update uses the latest profile and applies only while the earning account is still signed in. Returning to a leaderboard after the modal game also refreshes that board's Today panel.
 
 ## Error UX
 
@@ -78,10 +87,11 @@ Engine calls go through `useGamesEngineApi()`, not `useApi()`. Every request sen
 
 ## Related files
 
-- `components/locker-room/GameEngineScreen.tsx`
-- `components/locker-room/game-hud/{GameShell,GameHud,ResultTierOverlay}.tsx`
-- `hooks/use-game-session.ts`, `hooks/use-games-engine-api.ts`
-- `app/(tabs)/locker-room/games/[gameKey].tsx`
+- `components/locker-room/GameEngineRoute.tsx`, `components/locker-room/GameEngineScreen.tsx`
+- `components/locker-room/game-hud/{GameSheet,GameShell,GameHud,GameResultCard,ResultTierOverlay}.tsx`
+- `lib/games/{leave-guard,share-result,sheet-dismiss,motion}.ts`
+- `hooks/use-game-session.ts`, `hooks/use-games-engine-api.ts`, `hooks/use-refresh-on-refocus.ts`
+- `app/(tabs)/locker-room/games/[gameKey].tsx`, `app/(tabs)/leaderboard/games/[gameKey].tsx`
 - `constants/game-routes.ts`
 
 See [Modularity](/repositories/game-engine/modularity) to add a playfield and [Server](/repositories/game-engine/server) for the HTTP contract.

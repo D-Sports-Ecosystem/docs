@@ -37,6 +37,10 @@ Superadmin-only `/api/admin/app-settings` manages the account-switcher server sw
 
 `PUT /api/admin/players/{playerId}/availability` is platform-admin only. It records manual availability or injury status. Hockey providers do not supply this. Sending a null status clears the player back to available. Do not document provider internals or admin tooling beyond this contract.
 
+## Player stats backfill
+
+`POST /api/admin/players/stats-backfill` is platform-admin only and uses the same vendor sync core as the roster cron. Empty JSON or an omitted body is a dry run: the route fetches and maps NHL/HockeyTech/Liiga career and current-season lines without writing. `dryRun: false` upserts real lines, stamps `careerSyncedAt` when a career line maps, and reports counters including `remaining` unsynced players. A failed or absent vendor line is never written as zero. Repeat bounded calls until `remaining` is zero; truncation means the call stopped for its function budget, not that data was lost.
+
 ## Submission workspace
 
 Team Management uses the same `SubmissionWorkspace` creator and editor for new and existing submissions. Open `/team-mgmt/{teamId}/submissions/new`, choose a saved pack, collectible, or team-default target, and preview a design before creating a draft. **Render new front** in the collectible editor opens this creator with the collectible selected; it no longer creates a draft immediately.

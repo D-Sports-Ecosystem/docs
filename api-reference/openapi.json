@@ -4551,7 +4551,7 @@
           "Events"
         ],
         "summary": "Get game lineup",
-        "description": "Public home/away starters and bench. Slots include playerKey, playerId (stable roster id when linked; null for call-ups/opponent squads — keep the normalised-name fallback), position, jersey, unit, isStarter.",
+        "description": "Public home/away starters and bench. Slots include playerKey, playerId (stable roster id when linked; null for call-ups/opponent squads — keep the normalised-name fallback), position, jersey, unit, isStarter, sortOrder, photo (validated http(s) Player.imageUrl when linked, else null).",
         "parameters": [
           {
             "name": "gameId",
@@ -5172,7 +5172,7 @@
           "Events"
         ],
         "summary": "Get game ratings",
-        "description": "Lineup plus community averages and the viewer's ratings. data.lineupAvailable reports whether any lineup slots exist — vendor-synced hockey finals seed their lineup on read (#672), so a final with an upstream roster returns slots here instead of an empty lineup.",
+        "description": "Lineup plus community averages and the viewer's ratings. data.lineupAvailable reports whether any lineup slots exist — vendor-synced hockey finals seed their lineup on read (#672), so a final with an upstream roster returns slots here instead of an empty lineup. Each lineup slot includes photo (validated http(s) Player.imageUrl for linked playerIds, else null).",
         "parameters": [
           {
             "name": "gameId",
@@ -6813,7 +6813,7 @@
           "Locker room"
         ],
         "summary": "Get a single locker room post",
-        "description": "Returns one post, including mentions[] ({ id, handle, name?, profileUrl? }[], empty when nobody is tagged). Users blocked with the viewer and null-handle users are omitted.",
+        "description": "Returns one post, including mentions[] ({ id, handle, name?, profileUrl? }[], empty when nobody is tagged). Users blocked with the viewer and null-handle users are omitted. An attached card's collectible carries finish: string | null (host card finish id) and cardTemplate: CardTemplate | null (the render template behind image), matching the binder, collectible detail and pack open payloads, so a card opened from a post attachment draws the same finish (#1317). Both are null when the card has neither.",
         "parameters": [
           {
             "name": "id",
@@ -7490,7 +7490,7 @@
           "Packs"
         ],
         "summary": "Live pull feed",
-        "description": "Clerk auth required (401 anonymous). One item per drawn card, newest first: { id: <auditId>:<collectibleId>:<slot>, pulledAt, rarity, card: { id (collectible slug), name, imageUrl }, team: { id, name } | null, pack: { id, name, slug }, user: { id, handle, avatarUrl } | null }. The slot is the position in the open's drawn cards, so repeated draws of one card stay distinct. user is null when the account exists but the handle is gone; deleted accounts are excluded. user.id targets POST /api/moderation/reports targetUserId. Query: cursor (opaque nextCursor; page boundaries inside one open resume exactly), limit (default 20, max 50), teamId (id or slug; absent = global), minRarity (default RARE; RARE|EPIC|LEGENDARY|MYTHIC, COMMON explicit-only), includeFree (default false). Server-side-only filtering: opted-out (privateProfile incl. User.isPrivate mirror, !showCollectibles, !showPullsInFeed), blocked both directions, viewer-muted, internalOnly always and price=0 unless includeFree, below minRarity, newer than the 30 s publish delay, admin-hidden via upheld (RESOLVED) user-scoped moderation reports (post/comment-scoped reports sanction that content, not the pulls). Cache: private, max-age=10, stale-while-revalidate=10 + ETag (304 on If-None-Match). (#883, #896)",
+        "description": "Clerk auth required (401 anonymous). One item per drawn card, newest first: { id: <auditId>:<collectibleId>:<slot>, pulledAt, rarity, card: { id (collectible slug), name, imageUrl, finish: string | null, cardTemplate: CardTemplate | null }, team: { id, name } | null, pack: { id, name, slug }, user: { id, handle, avatarUrl } | null }. card.finish is the host card finish id, null when the card has none; card.cardTemplate is the render template behind card.imageUrl, null when unverifiable. Both match the pack open, binder and collectible detail payloads, so a card opened from Live Pulls draws the same finish (#1317). The slot is the position in the open's drawn cards, so repeated draws of one card stay distinct. user is null when the account exists but the handle is gone; deleted accounts are excluded. user.id targets POST /api/moderation/reports targetUserId. Query: cursor (opaque nextCursor; page boundaries inside one open resume exactly), limit (default 20, max 50), teamId (id or slug; absent = global), minRarity (default RARE; RARE|EPIC|LEGENDARY|MYTHIC, COMMON explicit-only), includeFree (default false). Server-side-only filtering: opted-out (privateProfile incl. User.isPrivate mirror, !showCollectibles, !showPullsInFeed), blocked both directions, viewer-muted, internalOnly always and price=0 unless includeFree, below minRarity, newer than the 30 s publish delay, admin-hidden via upheld (RESOLVED) user-scoped moderation reports (post/comment-scoped reports sanction that content, not the pulls). Cache: private, max-age=10, stale-while-revalidate=10 + ETag (304 on If-None-Match). (#883, #896, #1317)",
         "security": [
           {
             "bearerAuth": []
@@ -9129,7 +9129,7 @@
           "Teams"
         ],
         "summary": "Get team player season stats",
-        "description": "Public. Per-player season rollup from the API-Sports event feed (league games only, friendlies excluded). derived = feed counts; effective = { ...derived, ...override } (gamesPlayed falls back to gamesCounted, points = effective goals + assists); overridden lists the override keys. id is a team id or slug. Edge-cached 60s. Sorted by effective points, goals, name.",
+        "description": "Public. Per-player season rollup: vendor numbers (NHL/HockeyTech/Liiga sync) are served when present, falling back to the API-Sports event rollup (league games only, friendlies excluded). derived = served-row counts; effective = { ...derived, ...override } (gamesPlayed falls back to the row's per-player GP, then gamesCounted, points = effective goals + assists); overridden lists the override keys. id is a team id or slug. Edge-cached 60s. Sorted by effective points, goals, name.",
         "parameters": [
           {
             "name": "id",
@@ -11294,7 +11294,7 @@
           "User"
         ],
         "summary": "Get user or suggestions",
-        "description": "suggest=1: suggested users (auth). No id: current user (auth). id and/or handle: public profile. Current-user payload always includes `interests` (array; empty means none) and `interestsCapturedAt` (ISO 8601 or null if never captured). Rep: `trophies` is the PointsHistory sum only and never changes meaning — old clients read it. `fanRep` is the combined total (PointsHistory + RepLedgerEntry) and is what new clients should read. Self payload also includes optional `config` (DSE-368 feed control plane: feedRanking, signalsEnabled, signalSampleRate, adsEnabled, adsPersonalized, experiments). `adsEnabled` is ad inventory (first-party, defaults on); `adsPersonalized` is whether that inventory may be selected from behavioural signals. It is true only when the FEED_ADS_PERSONALIZED kill switch is on AND UserSettings.personalizedAdsConsent is true (GDPR Art. 6(1)(a), default false, #785). When UserSettings.analyticsPersonalization is false (#614), config is forced to legacy / signals off / sample 0, while `adsEnabled` passes through and ad consent is unchanged. Omitted for other profiles / signed-out — clients use safe defaults (legacy / signals off / sample 0 / inventory on / targeting off). Owner config also always emits lineupCtaWindow: { opensBeforeKickoffMs, closesAfterEndMs } | null (#1116). Both values are integers clamped to 0..86400000, from FEED_LINEUP_CTA_OPENS_BEFORE_KICKOFF_MS and FEED_LINEUP_CTA_CLOSES_AFTER_END_MS; missing/incomplete/invalid configuration returns null. Trimmed signed decimal integers are accepted; fractions, exponents, hexadecimal and non-finite values are invalid. No automatic 4h/15m defaults are enabled. Analytics personalization opt-out preserves this global product timing.",
+        "description": "suggest=1: suggested users (auth). No id: current user (auth). id and/or handle: public profile. featuredCollectibles[] cards carry finish: string | null (host card finish id) and cardTemplate: CardTemplate | null (the render template behind image), matching the binder, collectible detail and pack open payloads, so a card opened from a profile showcase draws the same finish (#1317). Both are null when the card has neither. Current-user payload always includes `interests` (array; empty means none) and `interestsCapturedAt` (ISO 8601 or null if never captured). Rep: `trophies` is the PointsHistory sum only and never changes meaning — old clients read it. `fanRep` is the combined total (PointsHistory + RepLedgerEntry) and is what new clients should read. Self payload also includes optional `config` (DSE-368 feed control plane: feedRanking, signalsEnabled, signalSampleRate, adsEnabled, adsPersonalized, experiments). `adsEnabled` is ad inventory (first-party, defaults on); `adsPersonalized` is whether that inventory may be selected from behavioural signals. It is true only when the FEED_ADS_PERSONALIZED kill switch is on AND UserSettings.personalizedAdsConsent is true (GDPR Art. 6(1)(a), default false, #785). When UserSettings.analyticsPersonalization is false (#614), config is forced to legacy / signals off / sample 0, while `adsEnabled` passes through and ad consent is unchanged. Omitted for other profiles / signed-out — clients use safe defaults (legacy / signals off / sample 0 / inventory on / targeting off). Owner config also always emits lineupCtaWindow: { opensBeforeKickoffMs, closesAfterEndMs } | null (#1116). Both values are integers clamped to 0..86400000, from FEED_LINEUP_CTA_OPENS_BEFORE_KICKOFF_MS and FEED_LINEUP_CTA_CLOSES_AFTER_END_MS; missing/incomplete/invalid configuration returns null. Trimmed signed decimal integers are accepted; fractions, exponents, hexadecimal and non-finite values are invalid. No automatic 4h/15m defaults are enabled. Analytics personalization opt-out preserves this global product timing.",
         "parameters": [
           {
             "name": "suggest",
@@ -13725,7 +13725,7 @@
           "Engage"
         ],
         "summary": "Engage game catalog with playability marks",
-        "description": "Additive to GET /api/games/catalog. Query teamId or teamSlug; omit both for the platform catalogue. Marks unplayable rows with playable/reason instead of omitting them. Optional X-Client-Version drives UPDATE_REQUIRED.",
+        "description": "Additive to GET /api/games/catalog. Query teamId or teamSlug; omit both for the Global board, which lists the platform catalogue minus games that need a content team and have no enabled, in-window TeamGame row for the D-Sports platform team. Rows rejected for shipment status or client version keep their playable/reason mark instead of being omitted. Optional X-Client-Version drives UPDATE_REQUIRED.",
         "security": [],
         "parameters": [
           {
@@ -13825,7 +13825,7 @@
           "Engage"
         ],
         "summary": "Start or resume a daily game session",
-        "description": "Starts or resumes the caller's daily slot for gameKey. Optional X-Client-Version is checked against minClientVersion. prize-wheel-spin and guess-the-player bind teamId/leaderboardId at start (not swappable mid-session). A terminal guess-the-player slot returns 409 GAME_ALREADY_PLAYED. Fixture-linked daily-pickem scenarios add optional internal gameId, leagueId, locksAt, home/away, and option teamId/playerId references (PickemScenario). Private answers remain absent until resolved.",
+        "description": "Starts or resumes the caller's daily slot for gameKey. Optional X-Client-Version is checked against minClientVersion. prize-wheel-spin and guess-the-player bind teamId/leaderboardId at start (not swappable mid-session). A terminal guess-the-player slot returns 409 GAME_ALREADY_PLAYED. Fixture-linked daily-pickem scenarios add optional internal gameId, leagueId, locksAt, home/away, and option teamId/playerId references (PickemScenario). Private answers remain absent until resolved. Optional devUnlimited replays a game past the daily slot: it is honoured only when the caller resolves to superadmin server-side, and only once today's real slot is spent, so a fan sending it gets 409 GAME_ALREADY_PLAYED exactly as before. A dev run is a real server session that awards 0 Rep, writes no reward issuance, leaderboard, points history or streak, and does not consume or unlock the fan's daily slot. Sessions started this way carry dev: true.",
         "security": [
           {
             "bearerAuth": []
@@ -13861,6 +13861,10 @@
                   },
                   "leaderboardId": {
                     "type": "integer"
+                  },
+                  "devUnlimited": {
+                    "type": "boolean",
+                    "description": "Native DEV ∞ toggle. Honoured only for a caller that resolves to superadmin, and only once today's real slot is spent. Ignored for everyone else, who keep the one-slot-per-day rule."
                   }
                 }
               }
@@ -15090,7 +15094,7 @@
           "Commerce and purchases"
         ],
         "summary": "Add a shop catalog item to the cart",
-        "description": "Accepts a Product id, Product slug, or Pack id from GET /api/products. Pack ids are resolved to the mirrored Product row (cart FK is Product).",
+        "description": "Accepts a Product id, Product slug, or Pack id from GET /api/products. Pack ids are resolved to the mirrored Product row (cart FK is Product). `quantity` is a delta, not an absolute value: re-adding a product already in the cart adds to its line, and the stored quantity is clamped to 1-99. Use PATCH /api/v1/marketplace/cart/{itemId} to set an exact quantity.",
         "security": [
           {
             "bearerAuth": []
@@ -15108,6 +15112,13 @@
                 "properties": {
                   "productId": {
                     "type": "string"
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99,
+                    "default": 1,
+                    "description": "Units to add to the existing cart line. Defaults to 1."
                   }
                 }
               }
@@ -20381,11 +20392,31 @@
           "Config"
         ],
         "summary": "Mobile version gate",
-        "description": "Version-gate + invite flags for native clients (60s cached). Public.",
+        "description": "Version-gate + invite flags for native clients (60s cached). Public. Successful responses carry a shared-cache lifetime of up to 30s, capped at the next inviteRequiredFrom / inviteRequiredUntil boundary; clients must revalidate.",
         "security": [],
         "responses": {
           "200": {
             "description": "{ success, data: MobileVersionData }",
+            "headers": {
+              "Cache-Control": {
+                "description": "`public, max-age=0, must-revalidate`, or `private, no-store` when an invite boundary is less than a second away. Never carries `s-maxage`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vercel-CDN-Cache-Control": {
+                "description": "`public, s-maxage=N` where N is at most 30 and never crosses an invite boundary. Absent on the no-store case. Not returned to clients.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vercel-Cache-Tag": {
+                "description": "`mobile-version-cdn`. Purged when the admin app settings or the Android APK registration change the config.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -22036,7 +22067,7 @@
           "Players"
         ],
         "summary": "Get one player for the native detail screen",
-        "description": "Signed-in player detail. season is an optional start year (2000–2100) and defaults to the current hockey season. Inactive players return 200 with isActive false. Unknown ids return 404. The payload has no vendor id, roster column, or tier. Limited to 60 requests per 60s per fan (players.get). A limiter outage fails closed (503). A bad season is 400 and does not consume the limiter.",
+        "description": "Signed-in player detail. season is an optional start year (2000–2100) and defaults to the current hockey season. Inactive players return 200 with isActive false. Unknown ids return 404. The payload has no vendor id, roster column, or tier. Limited to 60 requests per 60s per fan (players.get). A limiter outage fails closed (503). A bad season is 400 and does not consume the limiter. career is a league-only regular-season line (labelled by league) or null until a real vendor sync has written it: null means unsynced, never 0; a real 0 stays 0. seasonStats serves vendor numbers when present, falling back to the API-Sports event rollup, and carries a goalie block on vendor goalie rows.",
         "security": [
           {
             "bearerAuth": []
@@ -22274,27 +22305,95 @@
                           }
                         },
                         "career": {
-                          "type": "object",
-                          "required": [
-                            "gamesPlayed",
-                            "goals",
-                            "assists",
-                            "points"
-                          ],
-                          "properties": {
-                            "gamesPlayed": {
-                              "type": "integer"
+                          "description": "League-only regular-season career line, or null until a real vendor sync wrote it (a real 0 stays 0; demo-seed defaults are never served).",
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "kind",
+                                "league",
+                                "gamesPlayed",
+                                "goals",
+                                "assists",
+                                "points"
+                              ],
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "skater"
+                                  ]
+                                },
+                                "league": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "gamesPlayed": {
+                                  "type": "integer"
+                                },
+                                "goals": {
+                                  "type": "integer"
+                                },
+                                "assists": {
+                                  "type": "integer"
+                                },
+                                "points": {
+                                  "type": "integer"
+                                }
+                              }
                             },
-                            "goals": {
-                              "type": "integer"
+                            {
+                              "type": "object",
+                              "required": [
+                                "kind",
+                                "league",
+                                "gamesPlayed",
+                                "wins",
+                                "gaa",
+                                "savePct"
+                              ],
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "goalie"
+                                  ]
+                                },
+                                "league": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "gamesPlayed": {
+                                  "type": "integer"
+                                },
+                                "wins": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "gaa": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "savePct": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              }
                             },
-                            "assists": {
-                              "type": "integer"
-                            },
-                            "points": {
-                              "type": "integer"
+                            {
+                              "type": "null"
                             }
-                          }
+                          ]
                         },
                         "seasonStats": {
                           "type": [
@@ -22304,7 +22403,8 @@
                           "required": [
                             "season",
                             "computedAt",
-                            "effective"
+                            "effective",
+                            "goalie"
                           ],
                           "properties": {
                             "season": {
@@ -22342,6 +22442,37 @@
                                 },
                                 "pim": {
                                   "type": "integer"
+                                }
+                              }
+                            },
+                            "goalie": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "required": [
+                                "wins",
+                                "gaa",
+                                "savePct"
+                              ],
+                              "properties": {
+                                "wins": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "gaa": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "savePct": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
                                 }
                               }
                             }
@@ -26780,7 +26911,7 @@
           "Engage"
         ],
         "summary": "Issue a signed Apple Wallet pass",
-        "description": "Authenticated (pre-release: restricted to superadmin role or dev label; other signed-in callers receive 403 PASSES_NOT_RELEASED). Issues a signed Apple Wallet .pkpass for the caller (pass type pass.com.dsports.wallet). passKind is fan_id (default), club_membership (teamId required; only for an Engage partner club the caller has joined, else 403) or arena_event (gameId and/or teamId). format binary (default) returns application/vnd.apple.pkpass bytes as an attachment; format base64 returns { success, data: { passTypeIdentifier, serialNumber, passKind, contentType, filename, pkpassBase64 } } for PKAddPassesViewController. Both responses send Cache-Control: no-store. The body is capped at 4 KB. Returns 503 CONFIGURATION_ERROR until the pass signing certificates are configured on the server.",
+        "description": "Authenticated (pre-release: restricted to superadmin role or dev label; other signed-in callers receive 403 PASSES_NOT_RELEASED). Issues a signed Apple Wallet .pkpass for the caller (pass type pass.com.dsports.wallet). passKind is fan_id (default), club_membership (teamId required; only for an Engage partner club the caller has joined, else 403) or arena_event (gameId and/or teamId). Fan ID and club passes carry both the iOS 27 posterGeneric style and the legacy storeCard style with server-drawn brand/club artwork and server-computed Rep/rank stats; arena passes keep the existing layout. format binary (default, preferred) returns application/vnd.apple.pkpass bytes as an attachment: hand them straight to PKAddPassesViewController, with no JSON envelope and no base64 expansion (about a quarter smaller than the base64 form). format base64 returns { success, data: { passTypeIdentifier, serialNumber, passKind, contentType, filename, pkpassBase64 } } for older app builds that still expect it. Both responses send Cache-Control: no-store. The body is capped at 4 KB. Returns 503 CONFIGURATION_ERROR until the pass signing certificates are configured on the server.",
         "security": [
           {
             "bearerAuth": []
@@ -26886,7 +27017,7 @@
           "Engage"
         ],
         "summary": "Issue a signed Google Wallet pass",
-        "description": "Authenticated (pre-release: restricted to superadmin role or dev label; other signed-in callers receive 403 PASSES_NOT_RELEASED). Returns a signed savetowallet JWT and Google Wallet Save URL for the caller. Omit the body or passKind for a fan ID. Only Engage partner clubs the caller has joined qualify for club_membership. arena_event uses the game, the team, or a general pass when neither is supplied; signing does not perform arena check-in. The body is capped at 4 KiB.",
+        "description": "Authenticated (pre-release: restricted to superadmin role or dev label; other signed-in callers receive 403 PASSES_NOT_RELEASED). Returns a signed savetowallet JWT and Google Wallet Save URL for the caller. Omit the body or passKind for a fan ID. Only Engage partner clubs the caller has joined qualify for club_membership. arena_event uses the game, the team, or a general pass when neither is supplied; signing does not perform arena check-in. Fan ID and club passes use the redesigned Generic template with server-drawn hero and logo images; issuance creates or patches the class and object through the Google Wallet API, and if that API fails the Save URL embeds a size-reduced pass without images until the fan adds it again. The body is capped at 4 KiB.",
         "security": [
           {
             "bearerAuth": []
@@ -31460,6 +31591,65 @@
           }
         }
       }
+    },
+    "/api/admin/players/stats-backfill": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Backfill vendor player stats",
+        "description": "Platform admin. One-time backfill of real vendor career + season stats (#1309), run by the operator after deploy. Dry run by default (dryRun:true fetches and maps but writes nothing); call with dryRun:false repeatedly until remaining is 0. Idempotent. Each call stops at its own deadline inside the 300s function budget.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dryRun": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2500,
+                    "default": 400
+                  },
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "nhl",
+                      "hockeytech",
+                      "liiga"
+                    ]
+                  },
+                  "force": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ success, data: { dryRun, attempted, written, skippedClubOwned, skippedNoVendorId, failed, remaining, truncated, retried, rateLimited, sample } }"
+          },
+          "400": {
+            "description": "Malformed JSON or invalid body"
+          },
+          "403": {
+            "description": "Platform admin only"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -35676,7 +35866,14 @@
               "string",
               "null"
             ],
-            "description": "Team.themeColor, falling back to the first nonblank Team.gradientColors entry, or null."
+            "description": "Home: Team.themeColor, falling back to the first nonblank Team.gradientColors entry. Away in a game row: the same primary rule first, then another away club color when the clubs' colors are indistinguishable, then neutral #3f3f46 when still indistinguishable. Null means the club has no color."
+          },
+          "record": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Team record under the crest as `W-L-OTL` (`GameEvent.homeRecord`/`awayRecord`, for example `12-8-2`). Optional and additive within `v` 1 (#1325); omitted when the row carries none, never an empty string. A record longer than 24 characters is dropped so a shape-drifted value cannot break the payload."
           }
         }
       },
@@ -36368,6 +36565,11 @@
                       "null"
                     ],
                     "description": "Newest play-by-play summary line clamped for widget display."
+                  },
+                  "goals": {
+                    "type": "string",
+                    "pattern": "^[ah]\\d{1,3}( [ah]\\d{1,3}){0,19}$",
+                    "description": "Optional compact game-time goal marks such as `a6 h28`: `h` or `a` plus the elapsed game minute. Additive within `v` 1 and omitted when no marks are available."
                   },
                   "squadLabel": {
                     "type": [
