@@ -91,7 +91,7 @@ Use `getColors(isDark, highContrast)` to get theme-aware colors with optional co
 ## Files Modified
 
 ### Cross-platform tab-bar accessibility
-- `components/material3/Material3NavigationBar.android.tsx` and `components/navigation/PillTabBar.tsx` — Hidden moved-route tab bars are removed from touch and accessibility trees; the web pill leaves keyboard tab order. The Android capsule's bar copy keeps tab roles, labels, and selected states while its magnified lens copy is decorative and hidden from accessibility. The Wallet item announces the shared unopened-packs sentence, and its `labelMedium`-based labels follow in-app text scale.
+- `components/material3/Material3NavigationBar.android.tsx` and `components/navigation/PillTabBar.tsx` — Hidden moved-route tab bars are removed from touch and accessibility trees; the web pill leaves keyboard tab order. The Android capsule's bar copy keeps tab roles, labels, and selected states while its native refraction surface and magnified lens copy are decorative and hidden from accessibility. The Wallet item announces the shared unopened-packs sentence, and its `labelMedium`-based labels follow in-app text scale.
 
 ### Phase 1: VoiceOver & Voice Control
 - `app/(tabs)/_layout.tsx` — Tab bar: `accessibilityRole="tab"`, labels, hints, states
